@@ -4,12 +4,16 @@
 1) multipart/form-data：上传 .xlsx / .csv / .json 文件（字段名 file），可附带表单参数。
 2) application/json：直接提交 JSON 对象。
 
-文件格式（推荐：导出的 Excel 两列表）
-    序号 | 汉语文本
+文件格式（Excel / CSV 表格一律「只看前两列」）
+    序号 | 词条（或「汉语文本」）
     1    | 今天有空吗？我们一起去街上逛逛，买点好吃的回来。
     2    | 手机没电了，我先充一会儿电，等下再和你聊天。
-  - 「序号」列自动忽略（不进 textId，避免跨任务包冲突）
-  - 「汉语文本」列作为待录文本；同义表头：文本 / 内容 / 中文文本 / 文本内容 / 待录制文本 / 语句
+  - 第 1 列「序号」自动忽略（不进 textId，避免跨任务包冲突）
+  - 第 2 列是待录文本；同义表头：词条 / 词表 / 词语 / 汉语文本 / 文本 / 内容 /
+    中文文本 / 文本内容 / 待录制文本 / 语句 / 句子 / sentence / content
+  - 第 3 列起一律忽略（词表模板的「说明 / 国际音标 / 语素分析 / 备注」等平台标注列，
+    表头里甚至写着「D/E/F三列用于标注平台，不在录音界面显示」）；
+    仅当表头显式声明 assignee / textId 列时才保留后面的列（需要行内下发请用 CSV 或 JSON）
   - 无表头时按「序号 + 文本」两列兜底识别
 
 下发方式（distribute）：
@@ -34,14 +38,19 @@ router = APIRouter()
 
 # 表头别名 → 标准字段（统一小写、去空格后匹配）。
 # 注意：「序号」等列不在表中，解析时会被自动忽略。
+# 词表模板常用「词条」作第二列列名，一并登记（2026-11-13）。
 _ALIASES = {
     "text": "text", "文本": "text", "内容": "text", "待录制文本": "text",
     "汉语文本": "text", "中文文本": "text", "文本内容": "text",
+    "词条": "text", "词表": "text", "词语": "text", "词条文本": "text",
     "语句": "text", "句子": "text", "sentence": "text", "content": "text",
     "textid": "textId", "text_id": "textId", "文本id": "textId",
     "assignee": "assignee", "采集员": "assignee", "分配": "assignee",
     "采集员id": "assignee", "用户": "assignee", "账号": "assignee",
 }
+
+# 表格「只看前两列」的例外：仅当表头显式声明了这些列，才读第 3 列及以后。
+_EXTRA_COL_KEYS = {"assignee", "textId"}
 
 TEMPLATE_CSV = (
     "序号,汉语文本\n"
@@ -61,14 +70,26 @@ def _is_seq(s: str) -> bool:
     return s.isdigit() and len(s) <= 6
 
 
+def _is_seq_label(s: str) -> bool:
+    """判断是否为「序号 / 编号 / NO」这类表头标签（不是数据行）。"""
+    s = (s or "").strip().lower().replace(" ", "")
+    return s in {"序号", "编号", "序", "no", "no.", "index", "id"}
+
+
 def _read_xlsx(data: bytes) -> list[list[str]]:
+    """只读工作表前两列（序号 + 文本）。
+
+    词表模板第 3 列起是「说明 / 国际音标 / 语素分析 / 备注」等平台标注，
+    表头还写着「D/E/F三列用于标注平台，不在录音界面显示」。
+    max_col=2 从物理上截断：既不会误读，也省掉 3067×7 的无效单元格开销。
+    """
     from openpyxl import load_workbook
 
     wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     try:
         ws = wb.active
         out: list[list[str]] = []
-        for row in ws.iter_rows(values_only=True):
+        for row in ws.iter_rows(min_col=1, max_col=2, values_only=True):
             out.append(["" if v is None else str(v).strip() for v in row])
         return out
     finally:
@@ -93,14 +114,30 @@ def _json_to_rows(raw: str) -> list[dict]:
 
 
 def _table_to_rows(table: list[list[str]]) -> list[dict]:
-    """把二维表（xlsx/csv）转为 [{text, textId?, assignee?}]。"""
+    """把二维表（xlsx/csv）转为 [{text, textId?, assignee?}]。
+
+    表格导入一律「只看前两列」：第 1 列序号（忽略）、第 2 列待录文本。
+    仅当表头显式声明了 assignee / textId 列时才保留后面的列，以兼容
+    「行内指定采集员」的老用法（xlsx 已在 _read_xlsx 物理截断，主要给 CSV 用）。
+    """
     table = [list(r) for r in table if any((c or "").strip() for c in r)]
     if not table:
         return []
     header = [(c or "").strip() for c in table[0]]
     mapped = {i: _norm_key(c) for i, c in enumerate(header)}
     has_header = "text" in mapped.values()
+    if not has_header and header and _is_seq_label(header[0]):
+        # 第二列表头是未登记的别名时（如「词条内容」），仍要把首行当表头跳过，
+        # 否则「序号」两个字会被当成第一条待录文本。
+        has_header = True
+        mapped = {1: "text"} if len(header) >= 2 else {}
     body = table[1:] if has_header else table
+
+    keep_extra = bool(_EXTRA_COL_KEYS & set(mapped.values()))
+    if not keep_extra:
+        # 第 3 列起全是平台标注列，直接丢掉，避免被误当成文本或采集员。
+        mapped = {i: k for i, k in mapped.items() if i < 2}
+        body = [r[:2] for r in body]
 
     rows: list[dict] = []
     for r in body:

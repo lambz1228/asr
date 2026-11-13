@@ -72,7 +72,7 @@
 
   <!-- 方式二：上传文件 -->
   <block wx:else>
-    <view class="hint">支持 Excel（.xlsx 两列：序号 / 汉语文本）与 CSV、JSON；「序号」列自动忽略</view>
+    <view class="hint">Excel / CSV 只读前两列（序号 / 词条）；第 3 列起忽略，序号自动忽略。也支持 JSON</view>
     <view class="file-picker" bindtap="onChooseFile">
       <view class="file-name">{{fileName || '点击选择 Excel / CSV / JSON 文件'}}</view>
       <view class="file-tip">从聊天记录中选取（可先发到「文件传输助手」）</view>

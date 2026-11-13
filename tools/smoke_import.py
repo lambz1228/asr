@@ -152,6 +152,38 @@ with TestClient(app) as c:
     d = res.get("data") or {}
     check("无表头 CSV 兜底解析 3 条", d.get("createdTexts") == 3, str(d))
 
+    print("[5b] 表格「只看前两列」：7 列词表模板 / 词条表头 / 干扰列")
+    wb7 = Workbook()
+    ws7 = wb7.active
+    ws7.append(["序号", "词条", "说明", "国际音标", "语素分析", "备注",
+                "D/E/F三列用于标注平台，不在录音界面显示"])
+    for i, t in enumerate(TEXTS, 1):
+        ws7.append([i, t, "T1", None, None, None, None])
+    buf7 = io.BytesIO()
+    wb7.save(buf7)
+    res = import_file(admin_t, "词表导入模板.xlsx", buf7.getvalue(), XLSX_MIME,
+                      pkgId="pkg_xlsx_wordlist", assignees="u_demo", distribute="all")
+    d = res.get("data") or {}
+    check("7 列 xlsx 只读前两列 → 3 条（表头未被当文本）", d.get("createdTexts") == 3, str(d))
+    word_texts = [x.get("text") for x in c.get("/api/tasks", headers=H(col_t)).json()["data"]["list"]
+                  if x.get("pkgId") == "pkg_xlsx_wordlist"]
+    check("文本与源数据一致", sorted(t for t in word_texts if t) == sorted(TEXTS), str(word_texts))
+    check("第 3 列 T1 标注未混入", not any(t == "T1" for t in word_texts))
+    check("末列平台提示文字未混入", not any("D/E/F" in (t or "") for t in word_texts))
+
+    csv7 = ("序号,词条,说明,国际音标,语素分析,备注,提示\n"
+            + "\n".join(f"{i},{t},T1,,,," for i, t in enumerate(TEXTS, 1)) + "\n").encode("utf-8-sig")
+    res = import_file(admin_t, "词表.csv", csv7, "text/csv",
+                      pkgId="pkg_csv_7col", assignees="u_demo", distribute="all")
+    d = res.get("data") or {}
+    check("7 列 CSV 只解析前两列 → 3 条", d.get("createdTexts") == 3, str(d))
+
+    csv_unknown = ("序号,词\n" + "\n".join(f"{i},{t}" for i, t in enumerate(TEXTS, 1)) + "\n").encode("utf-8-sig")
+    res = import_file(admin_t, "未登记表头.csv", csv_unknown, "text/csv",
+                      pkgId="pkg_csv_unknown_header", assignees="u_demo", distribute="all")
+    d = res.get("data") or {}
+    check("第二列表头未登记别名时首行仍被跳过 → 3 条", d.get("createdTexts") == 3, str(d))
+
     print("[6] 异常与边界")
     res = import_file(admin_t, "录音文本.xlsx", make_xlsx(TEXTS), XLSX_MIME, pkgId="pkg_xlsx_all")
     check("pkgId 重复被拒", res.get("code") == 1, str(res.get("message")))
