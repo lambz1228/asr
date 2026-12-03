@@ -42,6 +42,7 @@ data/exports/
 # 烟测临时产物
 _smoke_*.db
 _smoke_data/
+_smoke_*/
 _smoke_*.py
 
 # ---------- 微信小程序 ----------

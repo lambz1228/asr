@@ -162,8 +162,19 @@ Page({
         KEY.tasks,
         TTL_DATA,
         () => request<{ list: QItem[] }>({ url: '/tasks' }),
-        // 后台刷新只更新队列数据，不重定位、不打断已录未提交的音频
-        (fresh) => this.applyQueue((fresh && fresh.list) || [], '')
+        // 后台刷新只更新队列数据，不重定位、不打断已录未提交的音频。
+        // 注意：这条回调是异步的，onShow / onPullDownRefresh 里的 recording 守卫
+        // 拦不住它 —— 若它在用户点下录音之后才返回，重定位会清空录音区而底层
+        // recorderManager 仍在录音，UI 与录音实体脱节。所以录音中只静默更新
+        // 全量队列，不动 UI、不重定位。
+        (fresh) => {
+          const list = (fresh && fresh.list) || []
+          if (this.data.recording) {
+            this.allQueue = list
+            return
+          }
+          this.applyQueue(list, '')
+        }
       )
       this.applyQueue(r.data.list || [], pending)
     } catch (e: any) {
@@ -556,8 +567,13 @@ Page({
         })
         return
       }
-      this.setData({ statusText: '上传失败，已存入本地待重试' })
-      wx.showToast({ title: '上传失败，已存入本地待重试', icon: 'none' })
+      // 4xx（越权 / 超限 / 任务不存在）重试也不会成功，直接显示后端原因；
+      // 网络类失败才提示「已存入本地待重试」。
+      const msg = (e && e.message) || ''
+      const nonRetryable = !!e && [400, 403, 404, 413].indexOf(e.statusCode) >= 0
+      const tip = nonRetryable ? (msg || '上传被拒绝') : '上传失败，已存入本地待重试'
+      this.setData({ statusText: tip })
+      wx.showToast({ title: tip, icon: 'none' })
     }
   }
 })

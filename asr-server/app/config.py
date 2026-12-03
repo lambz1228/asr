@@ -45,6 +45,18 @@ class Settings:
     # 导出文件留存天数：超期自动清理（方案 §6.2）。置 0 表示不清理（保留全部）
     export_ttl_days: int = int(os.getenv("EXPORT_TTL_DAYS", "7"))
 
+    # 单次上传大小上限（MB）。端侧 10 分钟 aac 约 2~4MB，20MB 足够；
+    # 超过直接 413，避免大文件把进程内存打爆（原实现是 await file.read() 全量入内存）。
+    max_upload_mb: int = int(os.getenv("MAX_UPLOAD_MB", "20"))
+
+    # CORS 允许来源（逗号分隔）。小程序请求不带 Origin、不受 CORS 约束，
+    # 这里防的是浏览器跨站调用；默认 * 仅适合开发，生产必须收敛到自己的域名。
+    cors_origins: list = field(
+        default_factory=lambda: [
+            x.strip() for x in os.getenv("CORS_ORIGINS", "*").split(",") if x.strip()
+        ]
+    )
+
     # 运行环境：dev | prod。prod 下强制校验密钥，缺失则启动失败
     env: str = os.getenv("ENV", "dev")
 
@@ -60,6 +72,8 @@ def validate_settings() -> None:
         problems.append("必须配置 WX_APPID / WX_SECRET")
     if settings.dev_mock_login:
         problems.append("生产环境必须关闭 DEV_MOCK_LOGIN（置为 false）")
+    if "*" in settings.cors_origins:
+        problems.append("生产环境 CORS_ORIGINS 不能为 *，请收敛到实际域名")
     if not problems:
         return
     raise RuntimeError("生产配置校验失败:\n- " + "\n- ".join(problems))

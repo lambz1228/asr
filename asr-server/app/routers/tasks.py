@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select, update
 
 from .. import models
-from ..deps import get_current_user, get_db, record_audit
+from ..deps import get_current_user, get_current_principal, get_db, record_audit
 from ..responses import ok
 from ..stats import summarize
 
@@ -118,7 +118,9 @@ async def list_pool(user=Depends(get_current_user), db=Depends(get_db)):
 
 
 @router.post("/tasks/{task_id}/claim")
-async def claim_task(task_id: str, user=Depends(get_current_user), db=Depends(get_db)):
+async def claim_task(
+    task_id: str, principal=Depends(get_current_principal), db=Depends(get_db)
+):
     """抢领任务（并发安全）。
 
     用「带条件的原子 UPDATE」而非「先 SELECT 判断、再赋值」：
@@ -130,6 +132,11 @@ async def claim_task(task_id: str, user=Depends(get_current_user), db=Depends(ge
     这里把状态判断下推给数据库：WHERE status='pending' 保证只有一行被更新，
     再按 rowcount 判断是否真的抢到。
     """
+    # 只有采集员能领任务；管理员/审核员没有采集职责，避免越权占位
+    if principal["role"] != "collector":
+        raise HTTPException(status_code=403, detail="仅采集员可领取任务")
+    user = principal
+
     res = await db.execute(
         update(models.TaskAssignment)
         .where(

@@ -25,8 +25,12 @@ export function request<T = any>(opts: RequestOptions): Promise<T> {
           resolve(body.data as T)
           return
         }
-        // 业务失败：优先展示后端 message，其次 HTTP 状态码
-        reject(new Error((body && body.message) || ('HTTP ' + res.statusCode)))
+        // 业务失败：优先展示后端 message；FastAPI 的 HTTPException 走 detail，
+        // 也要取出来 —— 否则 401 只剩 "HTTP 401"，页面只能靠正则匹配 401 才勉强
+        // 能跳登录页，一旦后端改状态码或换信封就会失效。
+        const raw = (body && (body.message || body.detail)) || ''
+        const msg = typeof raw === 'string' ? raw : JSON.stringify(raw)
+        reject(new Error(msg || 'HTTP ' + res.statusCode))
       },
       fail: (err: any) => {
         // wx.request 失败（多为后端未启动 / 域名校验未通过 / 网络不通）

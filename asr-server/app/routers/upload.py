@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import select
 
 from .. import models
@@ -16,6 +16,7 @@ router = APIRouter()
 @router.post("/tasks/{task_id}/upload")
 async def upload_audio(
     task_id: str,
+    request: Request,
     file: UploadFile = File(...),
     text_id: str = Form("", alias="textId"),
     upload_id: str = Form("", alias="uploadId"),
@@ -24,7 +25,30 @@ async def upload_audio(
     principal=Depends(require_voice_consent),
     db=Depends(get_db),
 ):
-    # 1) uploadId 防重：重复提交直接返回已上传，不重复落库
+    # 0) 大小上限预检：先看 Content-Length，避免把超大文件读进内存
+    limit = settings.max_upload_mb * 1024 * 1024
+    cl = request.headers.get("content-length")
+    if cl and cl.isdigit() and int(cl) > limit:
+        raise HTTPException(
+            status_code=413,
+            detail=f"音频超过 {settings.max_upload_mb}MB 上限",
+        )
+
+    # 1) 归属校验（越权防护）：只能上传自己名下的任务。
+    #    原实现只验同意书，任意登录用户都能把音频灌进别人的 task_id（IDOR）。
+    asg = await db.scalar(
+        select(models.TaskAssignment).where(
+            models.TaskAssignment.assignment_id == task_id
+        )
+    )
+    if not asg:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    if asg.assignee != principal["uid"]:
+        raise HTTPException(status_code=403, detail="无权上传该任务")
+    if asg.status == "approved":
+        raise HTTPException(status_code=409, detail="该任务已审核通过，不可重复上传")
+
+    # 2) uploadId 防重：重复提交直接返回已上传，不重复落库
     if upload_id:
         existing = await db.scalar(
             select(models.Recording).where(models.Recording.upload_id == upload_id)
@@ -40,15 +64,21 @@ async def upload_audio(
             )
 
     raw = await file.read()
+    # 读后复核：Content-Length 可被伪造或缺失，实际字节数再卡一次
+    if len(raw) > limit:
+        raise HTTPException(
+            status_code=413,
+            detail=f"音频超过 {settings.max_upload_mb}MB 上限",
+        )
     ext = (file.filename or "aac").rsplit(".", 1)[-1].lower()
     if ext not in ("aac", "mp3", "wav", "m4a"):
         ext = "aac"
 
-    # 2) 保存原始音频（对象存储）
+    # 3) 保存原始音频（对象存储）
     raw_key = f"raw/{task_id}/{upload_id}.{ext}"
     await storage.save(raw_key, raw)
 
-    # 3) FFmpeg 探测 + 转码 WAV（按原始采样率）+ 质量分析
+    # 4) FFmpeg 探测 + 转码 WAV（按原始采样率）+ 质量分析
     probe: dict = {}
     flags: list = []
     metrics: dict = {}
@@ -64,20 +94,16 @@ async def upload_audio(
             wav_key = f"wav/{task_id}/{upload_id}.wav"
             await storage.save(wav_key, proc["wav_bytes"])
 
-    # 4) 端侧中断标记并入质量标记（不阻断提交，由审核员判断）
+    # 5) 端侧中断标记并入质量标记（不阻断提交，由审核员判断）
     flags = list(flags)
     if str(interrupted).strip().lower() in ("1", "true", "yes"):
         flags.append("recording_interrupted")
 
-    # 5) 关联任务并计算录音版本：退回重录递增，历史版本全部保留（方案 §10.2）
-    asg = await db.scalar(
-        select(models.TaskAssignment).where(
-            models.TaskAssignment.assignment_id == task_id
-        )
-    )
-    version = (asg.version + 1) if asg else 1
+    # 6) 录音版本：退回重录递增，历史版本全部保留（方案 §10.2）。
+    #    asg 已在入口做过归属校验，必然存在。
+    version = asg.version + 1
 
-    # 6) 落库：录音版本 + 关联任务
+    # 7) 落库：录音版本 + 关联任务
     rec_id = "r_" + uuid.uuid4().hex[:10]
     rec = models.Recording(
         recording_id=rec_id,
@@ -96,10 +122,9 @@ async def upload_audio(
     )
     db.add(rec)
 
-    # 7) 更新任务状态 / 版本
-    if asg:
-        asg.version = version
-        asg.status = "uploaded"
+    # 8) 更新任务状态 / 版本
+    asg.version = version
+    asg.status = "uploaded"
 
     record_audit(
         db,

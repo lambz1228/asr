@@ -87,9 +87,10 @@ Page({
   },
 
   async load() {
-    this.setData({ loading: true })
-    this.readEnv()
+    // 有 me 缓存 → 角色信息可直出，不铺 loading，避免切 tab 闪一下骨架
     const warm = readCache(KEY.me) !== null
+    this.setData({ loading: !warm })
+    this.readEnv()
     try {
       const me = await getMe()
       const isManager = isManagerRole(me.role)
@@ -127,8 +128,10 @@ Page({
     } catch (e: any) {
       const msg: string = (e && e.message) || '未登录'
       wx.showToast({ title: msg, icon: 'none' })
-      // 仅 token 失效才回登录页；后端未启动等网络问题留在本页
-      if (/401|未登录|登录已过期|token/i.test(msg) && !warm) {
+      // 仅 token 失效才回登录页；后端未启动等网络问题留在本页。
+      // 这里不再叠加「有 me 缓存就不跳」：401 是 token 失效，与有没有缓存无关，
+      // 否则会停在一个显示旧身份、后续请求全 401 的死页面上（与首页行为对齐）。
+      if (/401|未登录|登录已过期|token/i.test(msg)) {
         setTimeout(() => wx.reLaunch({ url: '/pages/login/login' }), 800)
       }
     } finally {

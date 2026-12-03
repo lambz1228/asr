@@ -47,7 +47,10 @@ export async function saveAndUpload(
     uploadId,
     interrupted
   }
-  const list = readMeta()
+  // 同一任务重录重传时，先丢掉它此前的本地记录：否则旧 uploadId 的 pending
+  // 记录会留在 Storage 里被下次启动的 retryPendingUploads 重试（重复上传），
+  // 已完成的 uploaded 记录也会无限累积。
+  const list = readMeta().filter((m) => m.taskId !== taskId)
   list.push(meta)
   writeMeta(list)
   await doUpload(meta)
@@ -83,13 +86,15 @@ function doUpload(meta: UploadMeta): Promise<void> {
         const msg =
           (body && (body.message || body.detail)) ||
           ('HTTP ' + res.statusCode)
+        // 4xx 业务错误（需同意书 / 越权 / 超限 / 任务不存在）重试也不会成功，
+        // 直接标记失败，避免下次启动被 retryPendingUploads 反复重试。
+        const nonRetryable = [400, 403, 404, 409, 413].indexOf(res.statusCode) >= 0
         const list = readMeta()
         const m = list.find((x) => x.uploadId === meta.uploadId)
         if (m) {
           m.retries += 1
-          // 409（需同意书）直接标记失败，待用户补签后重新提交，避免无效重试
           m.status =
-            res.statusCode === 409 || m.retries >= MAX_RETRIES
+            nonRetryable || m.retries >= MAX_RETRIES
               ? 'upload_failed'
               : 'pending_upload'
           writeMeta(list)

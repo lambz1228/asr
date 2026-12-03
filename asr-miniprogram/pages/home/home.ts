@@ -318,8 +318,10 @@ Page({
         (d) => this.setData({ pkgs: d.list || [] })
       )
     } else {
-      this.allCollectors = []
-      this.setData({ pkgs: [], visibleCollectors: [], collectorCount: 0 })
+      // reviewer 无任务包权限（/admin/packages 会 403），这里只清空任务包区。
+      // 排行数据来自 /admin/progress（reviewer 可读），不能连带清掉 ——
+      // 否则 applyOverall 刚填好的排行会被立刻抹平，reviewer 永远看不到排行。
+      this.setData({ pkgs: [] })
     }
   },
   applyOverall(p: any) {

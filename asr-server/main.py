@@ -2,10 +2,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
 
+from app import models
 from app.config import settings, validate_settings
 from app.db import SessionLocal, init_db
-from app.deps import get_current_user
+from app.deps import get_db
 from app.jwt_utils import verify_token
 from app.responses import ok
 from app.routers import admin, auth, packages, tasks, upload
@@ -35,7 +37,7 @@ app = FastAPI(title="ASR Collector API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -63,6 +65,7 @@ async def serve_file(
     key: str,
     authorization: str | None = Header(None),
     token: str | None = None,
+    db=Depends(get_db),
 ):
     # 仅本地存储提供预览路由；S3 / MinIO 走签名 URL
     if settings.storage_backend != "local":
@@ -76,9 +79,32 @@ async def serve_file(
     if not raw:
         raise HTTPException(status_code=401, detail="missing token")
     try:
-        verify_token(raw)
+        payload = verify_token(raw)
     except Exception:
         raise HTTPException(status_code=401, detail="invalid token")
+
+    # 归属校验（越权防护）：原实现只验 token 有效性，任何登录用户知道 key
+    # 就能读任意音频。现在按 key 前缀判定：
+    #   raw/ wav/{task_id}/... → 本人（assignee）或 admin/reviewer 可读
+    #   exports/ 等其它         → 仅 admin/reviewer（导出包属管理侧产物）
+    uid = payload.get("uid")
+    user = await db.scalar(select(models.User).where(models.User.user_id == uid))
+    if not user:
+        raise HTTPException(status_code=403, detail="user not found")
+    parts = key.split("/")
+    prefix = parts[0] if parts else ""
+    if prefix in ("raw", "wav") and len(parts) >= 2:
+        if user.role not in ("admin", "reviewer"):
+            asg = await db.scalar(
+                select(models.TaskAssignment).where(
+                    models.TaskAssignment.assignment_id == parts[1]
+                )
+            )
+            if not asg or asg.assignee != user.user_id:
+                raise HTTPException(status_code=403, detail="无权访问该音频")
+    elif user.role not in ("admin", "reviewer"):
+        raise HTTPException(status_code=403, detail="无权访问该文件")
+
     try:
         data = await storage.read(key)
     except Exception:
