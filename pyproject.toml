@@ -1,0 +1,54 @@
+# 后端与工具脚本的代码规范配置（ruff 单工具覆盖 lint + import 排序 + 部分格式化）
+#
+# 用法：
+#   asr-server/.venv/Scripts/python.exe -m ruff check .          # 检查
+#   asr-server/.venv/Scripts/python.exe -m ruff check . --fix    # 自动修复安全项
+#   asr-server/.venv/Scripts/python.exe -m ruff format .         # 格式化（可选，见 CODE_STYLE.md）
+#
+# 规范正文见 CODE_STYLE.md。这里只固化「机器能判的」部分，判不了的设计约定写在文档里。
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [
+  ".venv",
+  "node_modules",
+  "data",
+  "asr-miniprogram",
+  "_smoke_*",
+]
+
+[tool.ruff.lint]
+select = [
+  "E",     # pycodestyle 错误
+  "W",     # pycodestyle 警告
+  "F",     # pyflakes：未使用变量/导入、未定义名
+  "I",     # isort：导入分组与排序
+  "UP",    # pyupgrade：过时写法
+  "B",     # bugbear：可变默认参数、except 里 raise 丢链等
+  "SIM",   # simplify：可简化的冗余写法
+  "C4",    # comprehensions
+  "ASYNC", # async 里做阻塞调用（本项目实测踩过，必须拦住）
+  "S",     # bandit 安全规则
+]
+
+ignore = [
+  # FastAPI 的 Depends()/File()/Form() 只能写在默认参数里，这是框架要求而非缺陷
+  "B008",
+  # 顶层兜底 except Exception 是刻意设计（失败不中断主流程，但要记日志/审计）
+  "BLE001",
+  # 烟测脚本用 assert 表达断言，不是生产分支
+  "S101",
+  # 清理临时文件失败无需上报
+  "S110",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# 工具脚本是验证用的，不追求生产级排版：长断言消息、% 格式化、脚本级 open 均放宽；
+# ASYNC240 也放宽——压测脚本要在 async 里刻意测量 os.path 的阻塞行为
+"tools/*.py" = ["E501", "UP031", "UP009", "SIM115", "S310", "S603", "ASYNC240"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"

@@ -1,0 +1,15 @@
+{
+  "name": "asr",
+  "private": true,
+  "description": "ASR 语音采集小程序 + FastAPI 后端（仓库级工具链：格式、自检、烟测）",
+  "scripts": {
+    "fmt": "prettier --write \"asr-miniprogram/**/*.{ts,js,json}\" \"tools/**/*.js\"",
+    "fmt:check": "prettier --check \"asr-miniprogram/**/*.{ts,js,json}\" \"tools/**/*.js\"",
+    "check": "node tools/check_miniprogram.js",
+    "test": "node tools/test_cache.js && node tools/test_tabbar.js",
+    "lint": "npm run fmt:check && npm run check && npm run test"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}

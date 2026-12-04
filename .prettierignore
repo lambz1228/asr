@@ -1,0 +1,22 @@
+# 依赖与构建产物
+node_modules/
+miniprogram_npm/
+package-lock.json
+
+# 微信开发者工具会自动回写这个文件，格式化它只会反复产生 diff
+asr-miniprogram/project.config.json
+
+# 后端（Python 由 ruff 负责，不走 prettier）
+asr-server/
+
+# 模板/样式暂不纳入自动格式化：
+#  - *.wxml 里有 {{}} 插值，tools/check_wxss_coverage.py 按 class 属性文本解析；
+#  - *.wxss 里有令牌与手写渐变，audit_ui_tokens.py 按行判定。
+# 贸然重排会让这些审计脚本的解析前提变化，收益不抵风险。
+*.wxml
+*.wxss
+
+# 文档与数据
+*.md
+data/
+_smoke_*/

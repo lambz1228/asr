@@ -82,11 +82,14 @@ Uvicorn running on http://0.0.0.0:8000
 E:/asr/
 ├── start-server.bat / start-server.sh   # 一键启动后端
 ├── README.md                            # 本文件
-├── ASR音频采集微信小程序实现方案.md        # 总体方案
-├── 小程序项目档案.md                      # 工程现状档案（页面/接口/待办清单）
-├── 真机录音参数验证清单.md                 # 真机验证 SOP
-├── 任务导入格式说明.md                    # 管理员导入任务的格式与接口
-├── 数据集导出说明.md                      # 导出 ZIP 结构与 metadata 字段字典（交付给下游）
+├── CODE_STYLE.md                        # 代码规范（前后端约定 + 机器判不了的条规）
+├── pyproject.toml                       # 后端 ruff 配置（lint / import 排序 / 豁免）
+├── .prettierrc.json / .prettierignore   # 前端格式化配置（wxml/wxss 不纳入）
+├── .editorconfig                        # 编辑器缩进与编码
+├── package.json                         # 仓库级 devDependencies（仅 prettier）+ npm scripts
+├── 真机录音参数验证清单.md                 # 真机验证 SOP（第五节引用）
+├── 任务导入格式说明.md                    # 管理员导入任务的格式与接口（第六节引用）
+├── 数据集导出说明.md                      # 导出 ZIP 结构与 metadata 字段字典（第七节引用）
 ├── 任务导入模板.csv                       # CSV 导入模板
 ├── asr-miniprogram/                     # 微信小程序（原生 + TypeScript，含管理端分包）
 │   ├── pages/{home,resources,record,profile}   # 统一 tabBar：首页 / 学习资源 / 语言采集 / 我的
@@ -95,6 +98,7 @@ E:/asr/
 │   └── subpackages/admin/               # 管理分包（导入 / 审核 / 审计）
 ├── asr-server/                          # FastAPI 后端（PostgreSQL / 对象存储 / FFmpeg）
 └── tools/
+    ├── lint_all.bat / lint_all.sh       # 一键门禁：ruff → prettier → 静态自检 → 单测
     ├── verify_recording.py              # 真机录音验证脚本
     ├── check_miniprogram.js             # 小程序静态自检（TS 语法 / JSON / 页面与图标齐备 / 跳转 / WXML class / WXSS 兼容性 / 缓存层接入）
     ├── test_cache.js                    # 缓存层单测（并发去重 / TTL 命中 / 过期回旧值 + 后台刷新 / 代际失效 / 切 tab 请求数对比）
@@ -114,7 +118,28 @@ E:/asr/
 
 ---
 
-## 四、真机录音参数验证（你出设备，脚本收数）
+## 四、代码规范与门禁
+
+完整规范见 **[CODE_STYLE.md](CODE_STYLE.md)**（前端约定、后端 async/DB/安全纪律、提交格式、已知豁免与技术债）。
+这里只给最常用的三条命令：
+
+```bash
+tools\lint_all.bat                     # 一键门禁（Windows）
+bash tools/lint_all.sh                 # 一键门禁（Git Bash / macOS / Linux）
+
+asr-server\.venv\Scripts\python.exe -m ruff check .            # 只查后端 lint
+npx prettier --check "asr-miniprogram/**/*.{ts,js,json}"       # 只查前端格式
+```
+
+门禁顺序：`ruff check`（0 问题）→ `prettier --check` → `check_miniprogram.js`（0 错 0 警）
+→ `test_cache.js`（13 项）→ `test_tabbar.js`（42 项）。任一步失败即非零退出。
+
+> 约定：**lint 强制，format 不强制全量**。`ruff format` 只用于新增文件；存量代码不做批量重排
+> （36 个文件约 2500 行纯格式改动，会淹没功能修复的 diff），理由见 CODE_STYLE.md §5。
+
+---
+
+## 五、真机录音参数验证（你出设备，脚本收数）
 
 ```bash
 # 在线模式：真机探针上报 → 后端 ffprobe 复核 → 脚本聚合出报告
@@ -130,7 +155,7 @@ python tools/verify_recording.py --dir ./samples \
 
 ---
 
-## 五、管理员导入任务（格式）
+## 六、管理员导入任务（格式）
 
 把待录文本整理成 **Excel 两列：`序号` + `汉语文本`**（`.xlsx` 最佳；`.csv` 亦可），在首页「导入任务」里上传即可。模板见 `任务导入模板.csv`。
 
@@ -156,7 +181,7 @@ python tools/verify_recording.py --dir ./samples \
 
 完整说明（JSON 格式、curl 示例、multipart 参数表、约束）见 **`任务导入格式说明.md`**。
 
-## 六、导出数据集（管理员）
+## 七、导出数据集（管理员）
 
 审核台点「导出」，把**已通过**的录音打包成 `dataset.zip`：
 
@@ -176,7 +201,7 @@ dataset.zip
 
 ---
 
-## 七、常见问题
+## 八、常见问题
 
 - **端口 8000 被占用**：改脚本里的 `--port`，同时改 `asr-miniprogram/app.ts` 的 `baseUrl`。
 - **真机预览连不上后端**：真机不能用 `localhost`。需把 `app.ts` 的 `baseUrl` 改成你电脑的**局域网 HTTPS 域名**，并在小程序后台配置 request / uploadFile / downloadFile 合法域名。
@@ -186,7 +211,7 @@ dataset.zip
 
 ---
 
-## 八、发布上线（需真实账号与资质）
+## 九、发布上线（需真实账号与资质）
 
 1. 注册小程序账号（mp.weixin.qq.com）→ 微信认证（企业 300 元/年）。
 2. 换真实 AppID（改 `project.config.json` 的 `appid`），`baseUrl` 改 HTTPS 域名。
@@ -196,7 +221,7 @@ dataset.zip
 
 ---
 
-## 九、当前完成度
+## 十、当前完成度
 
 - ✅ 采集端全流程：登录 / 同意书（含撤回）/ 领文本 / 录音 / 试听 / 上传恢复 / `uploadId` 防重
 - ✅ 平台隐私授权弹窗（录音前拦截）+ 麦克风权限被拒降级
@@ -230,7 +255,7 @@ dataset.zip
 - ✅ 小程序静态自检：`node tools/check_miniprogram.js`（TS 语法 / 全部 JSON / 页面四件套 / tabBar 图标 / 自定义 tabBar 组件 / 跳转路径 / WXML class / **WXSS 兼容性：calc(%+rpx)、flex gap、padding 简写含 env()** / **缓存层接入**；当前 0 错误 0 警告）
 - ⏳ 待做：真机现场验证、生产密钥托管（Vault/KMS）、真实 ASR 辅助审核
 
-## 十、项目介绍视频
+## 十一、项目介绍视频
 
 用 `project-intro-video` 技能（Canvas2D 逐帧渲染 + ffmpeg 编码 + edge-tts 中文配音）生成的宣传片，产物在 `video/`：
 
@@ -250,7 +275,7 @@ python video/gen_voiceover.py
 node "$HOME/.workbuddy/skills/project-intro-video/scripts/render-video.js" --config video/config.js --audio-dir video/audio --out video/out/asr-intro.mp4
 ```
 
-## 十一、头像素材
+## 十二、头像素材
 
 `assets/avatars/` 下 6 张 512×512 成品头像（蓝色科技风，与视频同一套视觉），另附 `_sheet.png` 六宫格总览：
 
