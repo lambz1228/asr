@@ -161,8 +161,8 @@ Page({
   onSwitchRole() {
     const currentIndex = SWITCH_ROLES.findIndex((r) => r.key === this.data.role)
     wx.showActionSheet({
-      itemList: SWITCH_ROLES.map(
-        (r) => (r.key === this.data.role ? r.label + '（当前）' : r.label)
+      itemList: SWITCH_ROLES.map((r) =>
+        r.key === this.data.role ? r.label + '（当前）' : r.label
       ),
       success: async (res) => {
         const target = SWITCH_ROLES[res.tapIndex]

@@ -33,7 +33,6 @@ for _suf in ("", "-wal", "-shm", "-journal"):
         os.remove(_p)
 
 from fastapi.testclient import TestClient  # noqa: E402
-
 from main import app  # noqa: E402
 
 PASS, FAIL = [], []

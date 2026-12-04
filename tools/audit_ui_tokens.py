@@ -5,7 +5,6 @@
 用法：asr-server/.venv/Scripts/python.exe tools/audit_ui_tokens.py
 """
 import collections
-import io
 import os
 import re
 import sys
@@ -88,7 +87,7 @@ def main():
     font_all = collections.Counter()
 
     for f in files:
-        body = strip_comments(io.open(f, encoding="utf-8").read())
+        body = strip_comments(open(f, encoding="utf-8").read())
         r = rel(f)
         for h in re.findall(r"#[0-9a-fA-F]{3,8}\b", body):
             h = h.lower()
@@ -147,7 +146,7 @@ def main():
     print("        只看有没有 rpx 字面量是查不出来的。")
     bad = 0
     for f in files:
-        body = strip_comments(io.open(f, encoding="utf-8").read())
+        body = strip_comments(open(f, encoding="utf-8").read())
         rows = []
         for v in re.findall(r"font-size:\s*([^;]+);", body):
             if not re.fullmatch(r"var\(--fs-\d+\)", v.strip()):

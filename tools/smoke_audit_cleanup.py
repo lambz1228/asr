@@ -45,14 +45,13 @@ for _suf in ("", "-wal", "-shm", "-journal"):
     if os.path.exists(_p):
         os.remove(_p)
 
-from fastapi.testclient import TestClient  # noqa: E402
-
-from main import app  # noqa: E402
 from app import models  # noqa: E402
 from app.cleanup import purge_expired_exports  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.storage import storage  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from main import app  # noqa: E402
 
 PASS, FAIL = [], []
 

@@ -66,7 +66,8 @@ def validate_settings() -> None:
     if settings.env != "prod":
         return
     problems = []
-    if not settings.jwt_secret or settings.jwt_secret == "dev-secret-change-me":
+    # 这里比较的是「是否仍为默认值」，不是把默认值当密码使用（S105 误报）
+    if not settings.jwt_secret or settings.jwt_secret == "dev-secret-change-me":  # noqa: S105
         problems.append("JWT_SECRET 必须为生产级强随机值")
     if not settings.wx_appid or not settings.wx_secret:
         problems.append("必须配置 WX_APPID / WX_SECRET")

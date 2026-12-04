@@ -40,12 +40,11 @@ for _suf in ("", "-wal", "-shm", "-journal"):
         os.remove(_p)
 
 import httpx  # noqa: E402
-from sqlalchemy import select  # noqa: E402
-
 from app import models  # noqa: E402
 from app.db import SessionLocal, init_db  # noqa: E402
 from app.jwt_utils import create_token  # noqa: E402
 from main import app  # noqa: E402
+from sqlalchemy import select  # noqa: E402
 
 PASS, FAIL = [], []
 

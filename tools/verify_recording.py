@@ -27,6 +27,7 @@
   python verify_recording.py --dir ./samples --ffprobe "C:/ffmpeg/bin/ffprobe.exe"
 """
 import argparse
+import contextlib
 import csv
 import json
 import os
@@ -38,10 +39,8 @@ import urllib.request
 import wave
 from datetime import datetime
 
-try:
+with contextlib.suppress(Exception):
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
-except Exception:
-    pass
 
 AUDIO_EXTS = {".aac", ".mp3", ".wav", ".m4a", ".caf"}
 # ADTS sampling_frequency_index -> Hz

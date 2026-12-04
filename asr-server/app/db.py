@@ -1,9 +1,9 @@
 """异步数据库引擎与会话工厂。生产使用 asyncpg；开发默认 SQLite+aiosqlite。"""
 from sqlalchemy import event, inspect
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from .config import settings
 from . import models
+from .config import settings
 
 _is_sqlite = settings.database_url.startswith("sqlite")
 

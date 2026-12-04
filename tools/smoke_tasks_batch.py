@@ -40,7 +40,6 @@ for _suf in ("", "-wal", "-shm", "-journal"):
         os.remove(_p)
 
 from fastapi.testclient import TestClient  # noqa: E402
-
 from main import app  # noqa: E402
 
 PASS, FAIL = [], []
@@ -190,9 +189,8 @@ with TestClient(app) as c:
         rec = latest_recording(t["id"], admin_t)
         reject(rec["recordingId"], f"批量原因-{i}", admin_t)
 
-    from sqlalchemy import event  # noqa: E402
-
     from app.db import engine  # noqa: E402
+    from sqlalchemy import event  # noqa: E402
 
     stats = {"total": 0, "reviews": 0}
 

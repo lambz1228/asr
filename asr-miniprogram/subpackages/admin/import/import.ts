@@ -156,7 +156,10 @@ Page({
             this.setData({ result: body.data, filePath: '', fileName: '' })
             wx.showToast({ title: '导入成功', icon: 'success' })
           } else {
-            wx.showToast({ title: (body && body.message) || 'HTTP ' + res.statusCode, icon: 'none' })
+            wx.showToast({
+              title: (body && body.message) || 'HTTP ' + res.statusCode,
+              icon: 'none'
+            })
           }
         } catch {
           wx.showToast({ title: '返回解析失败', icon: 'none' })

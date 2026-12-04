@@ -1,18 +1,16 @@
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Response
-from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
-
 from app import models
 from app.config import settings, validate_settings
 from app.db import SessionLocal, init_db
 from app.deps import get_db
 from app.jwt_utils import verify_token
-from app.responses import ok
 from app.routers import admin, auth, packages, tasks, upload
 from app.seed import seed_demo_data
 from app.storage import storage
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
 
 
 @asynccontextmanager
@@ -81,7 +79,7 @@ async def serve_file(
     try:
         payload = verify_token(raw)
     except Exception:
-        raise HTTPException(status_code=401, detail="invalid token")
+        raise HTTPException(status_code=401, detail="invalid token") from None
 
     # 归属校验（越权防护）：原实现只验 token 有效性，任何登录用户知道 key
     # 就能读任意音频。现在按 key 前缀判定：
@@ -108,7 +106,7 @@ async def serve_file(
     try:
         data = await storage.read(key)
     except Exception:
-        raise HTTPException(404)
+        raise HTTPException(404) from None
     ctype = "application/octet-stream"
     if key.endswith(".wav"):
         ctype = "audio/wav"

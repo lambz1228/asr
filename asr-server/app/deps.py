@@ -2,8 +2,8 @@
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy import select
 
-from .db import SessionLocal
 from . import models
+from .db import SessionLocal
 from .jwt_utils import verify_token
 
 
@@ -18,7 +18,8 @@ async def get_current_user(authorization: str | None = Header(None)) -> dict:
     try:
         payload = verify_token(authorization[7:])
     except Exception:
-        raise HTTPException(status_code=401, detail="invalid token")
+        # from None：不把 jwt 库的内部异常暴露给客户端，也不污染日志
+        raise HTTPException(status_code=401, detail="invalid token") from None
     return {"uid": payload.get("uid")}
 
 
@@ -31,7 +32,8 @@ async def get_current_principal(
     try:
         payload = verify_token(authorization[7:])
     except Exception:
-        raise HTTPException(status_code=401, detail="invalid token")
+        # from None：不把 jwt 库的内部异常暴露给客户端，也不污染日志
+        raise HTTPException(status_code=401, detail="invalid token") from None
     uid = payload.get("uid")
     user = await db.scalar(select(models.User).where(models.User.user_id == uid))
     if not user:

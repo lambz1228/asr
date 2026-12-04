@@ -42,7 +42,6 @@ import shutil as _shutil  # noqa: E402
 _shutil.rmtree(os.path.join(SERVER, "_smoke_data"), ignore_errors=True)
 
 from fastapi.testclient import TestClient  # noqa: E402
-
 from main import app  # noqa: E402
 
 PASS, FAIL = [], []
@@ -160,7 +159,8 @@ with TestClient(app) as c:
     check("metadata.csv 含全部必需字段（含 text/collector/recordedAt/paramVersion）",
           not missing, f"缺 {missing}；实际 {header}")
     check("metadata.csv 行数=已通过数 1", len(body) == 1, f"实际 {len(body)}")
-    row = dict(zip(header, body[0]))
+    # strict=False：列数是否一致由上面的 required 校验单独判定，这里只做映射
+    row = dict(zip(header, body[0], strict=False))
     check("metadata 文本列有内容", bool(row.get("text")), str(row.get("text")))
     check("metadata 采集人列 = u_demo", row.get("collector") == "u_demo", str(row.get("collector")))
     check("metadata 采集时间非空", bool(row.get("recordedAt")), str(row.get("recordedAt")))

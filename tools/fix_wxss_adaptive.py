@@ -11,7 +11,6 @@ WXSS 自适应修复（一次性脚本，可重复运行：已修复的会跳过
 
 以及：页面底部 padding 用 calc(rpx + env()) 时补一条不依赖 env() 的兜底声明。
 """
-import io
 import os
 import sys
 
@@ -263,7 +262,7 @@ def main():
     total_ok = 0
     for rel, pairs in PLAN:
         path = os.path.join(MP, rel)
-        with io.open(path, encoding='utf-8', newline='') as f:
+        with open(path, encoding='utf-8', newline='') as f:
             raw = f.read()
         # 统一用 \n 匹配（脚本里的 old/new 都按 \n 写），写回时还原原文件的换行风格
         eol = '\r\n' if '\r\n' in raw else '\n'
@@ -279,7 +278,7 @@ def main():
             src = src.replace(old, new, 1)
             total_ok += 1
         if src != orig:
-            with io.open(path, 'w', encoding='utf-8', newline='') as f:
+            with open(path, 'w', encoding='utf-8', newline='') as f:
                 f.write(src.replace('\n', eol))
             print('written %s' % rel)
     print('replacements applied: %d' % total_ok)

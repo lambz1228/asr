@@ -58,13 +58,12 @@ for _suf in ("", "-wal", "-shm", "-journal"):
         os.remove(_p)
 
 import httpx  # noqa: E402
-from sqlalchemy import select, text  # noqa: E402
-
 from app import models  # noqa: E402
 from app.audio import analyze_wav  # noqa: E402
-from app.db import SessionLocal, engine, init_db  # noqa: E402
+from app.db import SessionLocal, init_db  # noqa: E402
 from app.jwt_utils import create_token  # noqa: E402
 from main import app  # noqa: E402
+from sqlalchemy import select, text  # noqa: E402
 
 PASS, FAIL = [], []
 
@@ -114,7 +113,6 @@ async def main() -> int:
             headers=H(admin_t),
         )
         check("导入任务包成功", imp.json().get("code") == 0, str(imp.json())[:120])
-        pkg_id = imp.json()["data"]["pkgId"]
 
         # 取一条「公共池」任务（assignee 为空 = 可抢领）
         pool = (await c.get("/api/tasks/pool", headers=H(col_tokens[0]))).json()["data"]["list"]
@@ -130,7 +128,7 @@ async def main() -> int:
             i for i, b in enumerate(bodies)
             if (b.get("data") or {}).get("claimed") is True
         ]
-        check(f"20 并发抢领 → 恰好 1 人 claimed=True", len(winners) == 1, f"实际 {len(winners)} 人")
+        check("20 并发抢领 → 恰好 1 人 claimed=True", len(winners) == 1, f"实际 {len(winners)} 人")
         check("其余 19 人均 claimed=False",
               sum(1 for b in bodies if (b.get("data") or {}).get("claimed") is False) == N - 1,
               f"实际 {sum(1 for b in bodies if (b.get('data') or {}).get('claimed') is False)} 人")
@@ -234,6 +232,7 @@ async def main() -> int:
 
         max_gap = max(gaps) * 1000 if gaps else 0.0
         print(f"        单次 analyze_wav CPU 耗时 ≈ {cpu_ms:.0f} ms（48kHz/240s）")
+        print(f"        to_thread 总耗时 ≈ {offload_ms:.0f} ms")
         print(f"        to_thread 执行期间事件循环最大停顿 = {max_gap:.1f} ms")
         check("事件循环最大停顿 < 100ms（未被 analyze_wav 冻住）", max_gap < 100.0,
               f"最大停顿 {max_gap:.1f} ms")
@@ -251,7 +250,7 @@ async def main() -> int:
         check("synchronous = 1/NORMAL", int(sy) == 1, f"实际 {sy}")
 
         # ---------- 7) 混合读写并发 ----------
-        print(f"\n[7] 15 读 + 5 写 混合并发")
+        print("\n[7] 15 读 + 5 写 混合并发")
         ro_token = col_tokens[0]
 
         async def reader(_i):

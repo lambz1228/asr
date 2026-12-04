@@ -18,10 +18,8 @@ view -> div，text -> span），再用与 WXML 结构一致的标记渲染，最
 用法: python tools/gen_style_preview.py
 """
 import base64
-import io
 import os
 import re
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MP = os.path.join(ROOT, 'asr-miniprogram')
@@ -102,7 +100,7 @@ def convert_selectors(css, ):
 def read_css(*rel_paths):
     parts = []
     for rel in rel_paths:
-        with io.open(os.path.join(MP, rel), encoding='utf-8') as f:
+        with open(os.path.join(MP, rel), encoding='utf-8') as f:
             parts.append(convert_selectors(rpx_to_px(f.read())))
     return '\n'.join(parts)
 
@@ -723,7 +721,7 @@ def main():
             'strip': strip,
         }
         path = os.path.join(outdir, name)
-        with io.open(path, 'w', encoding='utf-8') as f:
+        with open(path, 'w', encoding='utf-8') as f:
             f.write(html)
         print('written', os.path.relpath(path, ROOT), len(html), 'bytes')
 

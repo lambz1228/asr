@@ -286,9 +286,7 @@ Page({
       timerText: '00:00',
       recLabel: '点击录音',
       toast: '',
-      statusText: item.rejectReason
-        ? '该任务曾被退回，请按退回原因重录'
-        : ''
+      statusText: item.rejectReason ? '该任务曾被退回，请按退回原因重录' : ''
     })
   },
 
@@ -541,7 +539,11 @@ Page({
       // 再切回来仍是旧的；同时让首页 / 学习资源页的缓存失效，回去能看到新状态
       const q = this.allQueue.slice()
       if (q[this.data.index]) {
-        q[this.data.index] = { ...q[this.data.index], status: 'uploaded', version: this.data.version }
+        q[this.data.index] = {
+          ...q[this.data.index],
+          status: 'uploaded',
+          version: this.data.version
+        }
       }
       this.allQueue = q
       invalidateWorkData()
@@ -571,7 +573,7 @@ Page({
       // 网络类失败才提示「已存入本地待重试」。
       const msg = (e && e.message) || ''
       const nonRetryable = !!e && [400, 403, 404, 413].indexOf(e.statusCode) >= 0
-      const tip = nonRetryable ? (msg || '上传被拒绝') : '上传失败，已存入本地待重试'
+      const tip = nonRetryable ? msg || '上传被拒绝' : '上传失败，已存入本地待重试'
       this.setData({ statusText: tip })
       wx.showToast({ title: tip, icon: 'none' })
     }

@@ -58,7 +58,9 @@ for (const f of tsFiles) {
   if (diags.length) {
     for (const d of diags) {
       const pos = d.file ? d.file.getLineAndCharacterOfPosition(d.start) : { line: 0, character: 0 }
-      fail(`${rel(f)}:${pos.line + 1}:${pos.character + 1} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`)
+      fail(
+        `${rel(f)}:${pos.line + 1}:${pos.character + 1} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`
+      )
     }
   } else {
     ok(rel(f))
@@ -110,13 +112,17 @@ for (const item of (app.tabBar && app.tabBar.list) || []) {
 if (app.tabBar && app.tabBar.custom) {
   for (const ext of ['.js', '.json', '.wxml', '.wxss']) {
     const p = path.join(ROOT, 'custom-tab-bar', 'index' + ext)
-    fs.existsSync(p) ? ok('custom-tab-bar ' + path.basename(p)) : fail(`自定义 tabBar 组件缺失：custom-tab-bar/index${ext}`)
+    fs.existsSync(p)
+      ? ok('custom-tab-bar ' + path.basename(p))
+      : fail(`自定义 tabBar 组件缺失：custom-tab-bar/index${ext}`)
   }
   const cbJson = path.join(ROOT, 'custom-tab-bar', 'index.json')
   if (fs.existsSync(cbJson)) {
     try {
       const j = JSON.parse(fs.readFileSync(cbJson, 'utf8'))
-      j.component === true ? ok('custom-tab-bar 声明为组件') : fail('custom-tab-bar/index.json 缺少 "component": true')
+      j.component === true
+        ? ok('custom-tab-bar 声明为组件')
+        : fail('custom-tab-bar/index.json 缺少 "component": true')
     } catch (e) {
       fail('custom-tab-bar/index.json 解析失败：' + e.message)
     }
@@ -124,7 +130,9 @@ if (app.tabBar && app.tabBar.custom) {
   // 组件内引用的图标与类型定义必须同时存在于 tabBar.list
   const cbWxml = fs.readFileSync(path.join(ROOT, 'custom-tab-bar', 'index.wxml'), 'utf8')
   ;['activeIcon', 'icon'].forEach((k) => {
-    cbWxml.includes(`item.${k}`) ? ok(`custom-tab-bar 使用 ${k}`) : warn(`custom-tab-bar 未使用 ${k}`)
+    cbWxml.includes(`item.${k}`)
+      ? ok(`custom-tab-bar 使用 ${k}`)
+      : warn(`custom-tab-bar 未使用 ${k}`)
   })
 
   // ---- tabBar 切页时序护栏（防「切界面时导航 UI 跟不上」回归）----
@@ -136,7 +144,9 @@ if (app.tabBar && app.tabBar.custom) {
 
   // 1) 不得再依赖「上一次所在的 tab」这种跨实例共享状态来定位
   cbJs.includes('tabIndex')
-    ? fail('custom-tab-bar 仍在使用 globalData.tabIndex 回溯上一次所在的 tab（会让新实例首帧落在错位置）')
+    ? fail(
+        'custom-tab-bar 仍在使用 globalData.tabIndex 回溯上一次所在的 tab（会让新实例首帧落在错位置）'
+      )
     : ok('custom-tab-bar 不依赖上一次所在的 tab 定位')
 
   // 2) 不得用延时回调「补位」高亮块
@@ -161,17 +171,26 @@ if (app.tabBar && app.tabBar.custom) {
   const allInApp = (arr) => arr.length > 0 && arr.every((p) => appPaths.includes(p))
 
   cbCollector.length === 4 && cbManager.length === 2
-    ? ok(`custom-tab-bar 两套列表项数正确（采集员 ${cbCollector.length} / 管理员 ${cbManager.length}）`)
-    : fail(`custom-tab-bar 两套列表项数不对：采集员 ${cbCollector.length} 项、管理员 ${cbManager.length} 项（应为 4 / 2）`)
+    ? ok(
+        `custom-tab-bar 两套列表项数正确（采集员 ${cbCollector.length} / 管理员 ${cbManager.length}）`
+      )
+    : fail(
+        `custom-tab-bar 两套列表项数不对：采集员 ${cbCollector.length} 项、管理员 ${cbManager.length} 项（应为 4 / 2）`
+      )
 
   allInApp(cbCollector) && ascInApp(cbCollector) && allInApp(cbManager) && ascInApp(cbManager)
     ? ok('custom-tab-bar 两套列表都与 app.json 同序')
-    : fail(`custom-tab-bar 列表与 app.json 不一致：采集员 [${cbCollector.join(',')}] / 管理员 [${cbManager.join(',')}] / app.json [${appPaths.join(',')}]`)
+    : fail(
+        `custom-tab-bar 列表与 app.json 不一致：采集员 [${cbCollector.join(',')}] / 管理员 [${cbManager.join(',')}] / app.json [${appPaths.join(',')}]`
+      )
 
   const covered = appPaths.every((p) => cbCollector.includes(p) || cbManager.includes(p))
   covered
     ? ok('两套列表合起来覆盖 app.json 全部 tab')
-    : fail('两套列表没覆盖 app.json 里声明的 tab（漏掉的页面采集员切不过去）：' + appPaths.filter((p) => !cbCollector.includes(p) && !cbManager.includes(p)).join(','))
+    : fail(
+        '两套列表没覆盖 app.json 里声明的 tab（漏掉的页面采集员切不过去）：' +
+          appPaths.filter((p) => !cbCollector.includes(p) && !cbManager.includes(p)).join(',')
+      )
 
   // 高亮块轨道宽必须由列表长度算出 —— 写死在 wxss 里必然有一套落偏
   ;/trackW:\s*100\s*\/\s*list\.length/.test(cbJs)
@@ -206,7 +225,9 @@ if (app.tabBar && app.tabBar.custom) {
     const bounce = /reLaunch/.test(ts) || /switchTab\([\s\S]{0,120}TAB\.home/.test(ts)
     syncGuard && bounce
       ? ok(`${p} 在 onLoad 里同步拦截管理员误入并弹回任务管理`)
-      : fail(`${p} 缺少管理员误入拦截 —— 管理员可能停在采集员页面上；需要 onLoad 里 currentRole() 同步判断 + switchTab/reLaunch 回任务管理`)
+      : fail(
+          `${p} 缺少管理员误入拦截 —— 管理员可能停在采集员页面上；需要 onLoad 里 currentRole() 同步判断 + switchTab/reLaunch 回任务管理`
+        )
   })
 
   // ---- tabBar 高亮的「页面级权威纠偏」必须存在 ----
@@ -214,7 +235,12 @@ if (app.tabBar && app.tabBar.custom) {
   // 可能早于当前页压入 getCurrentPages()，routeIndex 查不到路由会兜底第 0 项且无后续纠偏帧
   // —— 表现为「页面在 A、高亮停在首页」（2026-10-12 用户截图实锤）。
   // page onShow 触发时页面栈必已含当前页，所以每个 tab 页 onShow 必须调 syncTabBar(this)。
-  ;['pages/home/home', 'pages/resources/resources', 'pages/record/record', 'pages/profile/profile'].forEach((p) => {
+  ;[
+    'pages/home/home',
+    'pages/resources/resources',
+    'pages/record/record',
+    'pages/profile/profile'
+  ].forEach((p) => {
     const tsPath = path.join(ROOT, p + '.ts')
     const ts = fs.existsSync(tsPath) ? fs.readFileSync(tsPath, 'utf8') : ''
     const onShowBlock = (ts.match(/onShow\(\)\s*\{[\s\S]*?\n  \},/) || [''])[0]
@@ -351,7 +377,9 @@ for (const f of styleFiles) {
     }
     for (const m of text.matchAll(/calc\(([^)]*)\)/g)) {
       if (m[1].includes('%') && /rpx/.test(m[1])) {
-        fail(`${rel(f)}:${i + 1} calc() 里混用 % 与 rpx（${sel}）——rpx 取整会让换行提前，两列会退化成单列：${text}`)
+        fail(
+          `${rel(f)}:${i + 1} calc() 里混用 % 与 rpx（${sel}）——rpx 取整会让换行提前，两列会退化成单列：${text}`
+        )
       }
     }
     if (/^display:\s*flex/.test(text)) isFlex = true
@@ -359,7 +387,9 @@ for (const f of styleFiles) {
       warn(`${rel(f)}:${i + 1} flex 容器用了 gap（${sel}）——iOS 13 及更早不支持，间距会消失`)
     }
     if (/^(padding|margin):/.test(text) && /env\(/.test(text)) {
-      warn(`${rel(f)}:${i + 1} ${sel} 的 ${text.split(':')[0]} 简写里含 env()，建议拆出独立的 padding-bottom 兜底：${text}`)
+      warn(
+        `${rel(f)}:${i + 1} ${sel} 的 ${text.split(':')[0]} 简写里含 env()，建议拆出独立的 padding-bottom 兜底：${text}`
+      )
     }
   }
 }
@@ -380,7 +410,7 @@ if (!fs.existsSync(CACHE_FILE)) {
       : fail(`cache.ts 缺少 ${api} 导出`)
   }
   // 并发去重：同 key 的并发请求必须合并，否则多页同时 getMe 会各发一次
-  /inflight/.test(src) ? ok('cache.ts 含并发去重（inflight）') : fail('cache.ts 未实现并发去重')
+  ;/inflight/.test(src) ? ok('cache.ts 含并发去重（inflight）') : fail('cache.ts 未实现并发去重')
 }
 
 const TAB_PAGES = ['home', 'resources', 'record', 'profile']
@@ -396,7 +426,7 @@ for (const name of TAB_PAGES) {
     continue
   }
   // 用 readCache / hasCache 判断「有缓存 → 不铺骨架」，避免切 tab 时白屏闪一下
-  /readCache\(|hasCache\(/.test(src)
+  ;/readCache\(|hasCache\(/.test(src)
     ? ok(`pages/${name} 已按缓存命中情况决定是否铺骨架`)
     : warn(`pages/${name} 未用 readCache/hasCache 判断首屏，可能仍会在切 tab 时闪骨架`)
 }
@@ -406,7 +436,9 @@ for (const f of walk(ROOT, (n) => n.endsWith('.wxml'))) {
   const src = fs.readFileSync(f, 'utf8')
   for (const m of src.matchAll(/wx:for="\{\{\s*([A-Za-z_$][\w$]*)/g)) {
     if (/^all[A-Z]/.test(m[1])) {
-      fail(`${rel(f)} 把全量数组 ${m[1]} 绑到了 wx:for —— 应只 setData 渲染所需的条数（见 pages/home 注释）`)
+      fail(
+        `${rel(f)} 把全量数组 ${m[1]} 绑到了 wx:for —— 应只 setData 渲染所需的条数（见 pages/home 注释）`
+      )
     }
   }
 }
@@ -418,12 +450,16 @@ console.log('== 9. 视觉令牌对齐（字号 / 圆角 / 颜色一律引用 app
 // 这些字面量是刻意的亮度斜坡 / 一次性装饰色，收敛会破坏原效果，故白名单放行；
 // 清单与 tools/audit_ui_tokens.py 的 INTENTIONAL 保持一致。
 const ALLOWED_HEX = new Set([
-  '#3ea3ff', '#6dc4ff', // 首页/资源页头部三段渐变的中间与末端斜坡
+  '#3ea3ff',
+  '#6dc4ff', // 首页/资源页头部三段渐变的中间与末端斜坡
   '#fffaf0', // 琥珀渐变亮端
-  '#e9f3ff', '#f4f8fd', // 登录页背景三段渐变
-  '#eef6ff', '#ddeafc', // 资源页卡片渐变两端
-  '#a9741f', '#d9a44e', // 公告面板琥珀文字阶梯
-  '#b7e4cb', // 同意书主按钮禁用态浅绿
+  '#e9f3ff',
+  '#f4f8fd', // 登录页背景三段渐变
+  '#eef6ff',
+  '#ddeafc', // 资源页卡片渐变两端
+  '#a9741f',
+  '#d9a44e', // 公告面板琥珀文字阶梯
+  '#b7e4cb' // 同意书主按钮禁用态浅绿
 ])
 const appWxssSrc = fs.readFileSync(path.join(ROOT, 'app.wxss'), 'utf8')
 const fsTokens = [...appWxssSrc.matchAll(/--(fs-\d+)\s*:/g)].map((m) => m[1])
@@ -464,7 +500,9 @@ for (const f of styleFiles) {
     for (const m of t.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
       if (!ALLOWED_HEX.has(m[0].toLowerCase())) {
         tokenIssues += 1
-        fail(`${where(idx + 1)} 出现未令牌化的色值 ${m[0]} —— 请改用 var(--token)，或加入白名单并写明理由`)
+        fail(
+          `${where(idx + 1)} 出现未令牌化的色值 ${m[0]} —— 请改用 var(--token)，或加入白名单并写明理由`
+        )
       }
     }
     // 「实心品牌色」渐变全仓只允许一种拼写：135deg, var(--brand-lt) -> var(--brand)。
@@ -475,11 +513,14 @@ for (const f of styleFiles) {
     // （如 `var(--brand) 0%, #3ea3ff 52%, …`）语义不同，不在本条范围内。
     // 注意 `var(--brand-lt)` 不会被下面的模式匹配到（`--brand` 之后紧跟 `-lt`），
     // 所以正确写法天然豁免，无需再加例外。
-    const brandGrad = /linear-gradient\(\s*135deg\s*,\s*var\(--brand(?:-2)?\)\s*,\s*var\(--brand(?:-2)?\)\s*\)/
+    const brandGrad =
+      /linear-gradient\(\s*135deg\s*,\s*var\(--brand(?:-2)?\)\s*,\s*var\(--brand(?:-2)?\)\s*\)/
     if (brandGrad.test(t)) {
       tokenIssues += 1
-      fail(`${where(idx + 1)} 实心品牌色渐变拼写不统一（${t.match(brandGrad)[0].replace(/\s+/g, ' ')}）`
-        + ' —— 统一写 linear-gradient(135deg, var(--brand-lt), var(--brand))')
+      fail(
+        `${where(idx + 1)} 实心品牌色渐变拼写不统一（${t.match(brandGrad)[0].replace(/\s+/g, ' ')}）` +
+          ' —— 统一写 linear-gradient(135deg, var(--brand-lt), var(--brand))'
+      )
     }
   })
 }

@@ -76,7 +76,7 @@ def main() -> None:
     cols, rows, gap = 3, 2, 16
     sheet = Image.new("RGB", (cols * OUT_SIZE + gap * (cols + 1),
                               rows * OUT_SIZE + gap * (rows + 1)), (12, 18, 30))
-    for i, (name, path) in enumerate(done):
+    for i, (_name, path) in enumerate(done):
         im = Image.open(path)
         x = gap + (i % cols) * (OUT_SIZE + gap)
         y = gap + (i // cols) * (OUT_SIZE + gap)

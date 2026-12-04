@@ -1,6 +1,7 @@
 """进度统计口径（方案 §9.1）：采集员个人进度与管理端全局进度共用同一套算法。
 
-任务状态机：pending(待领取) → claimed(待录制) → uploaded(待审核) → approved(已通过) / rejected(已退回)
+任务状态机：pending(待领取) → claimed(待录制) → uploaded(待审核)
+            → approved(已通过) / rejected(已退回)
 
 口径说明：
 - 完成率 completionRate = 已通过 / 总任务数（审核通过才算真正完成）

@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 
 from .. import models
-from ..deps import get_current_user, get_db, record_audit, get_active_consent, get_current_principal
-from ..jwt_utils import create_token
-from ..responses import ok
 from ..config import settings
+from ..deps import get_active_consent, get_current_principal, get_current_user, get_db, record_audit
+from ..jwt_utils import create_token
 from ..models import utcnow
+from ..responses import ok
 
 router = APIRouter()
 
@@ -18,11 +18,8 @@ async def wx_login(request: Request, db=Depends(get_db)):
     role = (body or {}).get("role", "")  # 仅开发态（DEV_MOCK_LOGIN）可用，便于获取不同角色 token
 
     if settings.dev_mock_login or not settings.wx_appid:
-        # 开发态：按 role 选择对应 seed 演示账号
-        if role == "admin":
-            user_id = "u_admin"
-        else:
-            user_id = "u_demo"  # 默认普通采集员
+        # 开发态：按 role 选择对应 seed 演示账号（默认普通采集员 u_demo）
+        user_id = "u_admin" if role == "admin" else "u_demo"
     else:
         import httpx
 

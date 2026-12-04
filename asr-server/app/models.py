@@ -1,11 +1,10 @@
 """ORM 模型。字段设计对齐方案第 5、10.1、10.2 节（版本管理、审计日志、质量标记）。"""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     JSON,
     DateTime,
     Float,
-    ForeignKey,
     Integer,
     String,
     Text,
@@ -14,7 +13,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -72,7 +71,8 @@ class TaskAssignment(Base):
     pkg_id: Mapped[str] = mapped_column(String(32), index=True)
     text_id: Mapped[str] = mapped_column(String(32), index=True)
     assignee: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
-    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending|claimed|recording|uploaded|reviewing|approved|rejected
+    # 状态取值：pending | claimed | recording | uploaded | reviewing | approved | rejected
+    status: Mapped[str] = mapped_column(String(16), default="pending")
     version: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -91,7 +91,8 @@ class Recording(Base):
     real_codec: Mapped[str | None] = mapped_column(String(32), nullable=True)
     duration: Mapped[float | None] = mapped_column(Float, nullable=True)
     quality_flags: Mapped[list] = mapped_column(JSON, default=list)
-    transcode_status: Mapped[str] = mapped_column(String(16), default="pending")  # pending|done|skipped|failed
+    # 转码结果：pending | done | skipped | failed
+    transcode_status: Mapped[str] = mapped_column(String(16), default="pending")
     status: Mapped[str] = mapped_column(String(16), default="uploaded")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

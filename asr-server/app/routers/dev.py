@@ -8,6 +8,8 @@
 
 这些接口不参与业务链路，生产不装配。
 """
+import asyncio
+import contextlib
 import os
 import tempfile
 import uuid
@@ -17,6 +19,7 @@ from sqlalchemy import select
 
 from .. import models
 from ..audio import probe as ffprobe_probe
+from ..audio import write_file_bytes
 from ..config import settings
 from ..deps import get_current_user, get_db
 from ..responses import ok
@@ -32,20 +35,15 @@ async def _ffprobe_bytes(data: bytes, ext: str) -> dict:
     tmp_dir = tempfile.mkdtemp(prefix="probe_")
     path = os.path.join(tmp_dir, f"probe.{ext}")
     try:
-        with open(path, "wb") as f:
-            f.write(data)
+        await asyncio.to_thread(write_file_bytes, path, data)
         return await ffprobe_probe(path)
     except Exception:
         return {}
     finally:
-        try:
+        with contextlib.suppress(OSError):
             os.remove(path)
-        except OSError:
-            pass
-        try:
+        with contextlib.suppress(OSError):
             os.rmdir(tmp_dir)
-        except OSError:
-            pass
 
 
 @router.post("/dev/audio-probe")
@@ -114,7 +112,10 @@ async def create_audio_probe(
                 "duration": row.real_duration,
             },
             "decoded": decoded,
-            "note": "服务端 ffprobe 复核为权威值；未开启 ffmpeg 时 real 为空，以端侧 headerGuess 作粗判",
+            "note": (
+                "服务端 ffprobe 复核为权威值；未开启 ffmpeg 时 real 为空，"
+                "以端侧 headerGuess 作粗判"
+            ),
         }
     )
 

@@ -83,9 +83,7 @@ function doUpload(meta: UploadMeta): Promise<void> {
           return
         }
         // 失败：根据后端状态处理
-        const msg =
-          (body && (body.message || body.detail)) ||
-          ('HTTP ' + res.statusCode)
+        const msg = (body && (body.message || body.detail)) || 'HTTP ' + res.statusCode
         // 4xx 业务错误（需同意书 / 越权 / 超限 / 任务不存在）重试也不会成功，
         // 直接标记失败，避免下次启动被 retryPendingUploads 反复重试。
         const nonRetryable = [400, 403, 404, 409, 413].indexOf(res.statusCode) >= 0
@@ -93,10 +91,7 @@ function doUpload(meta: UploadMeta): Promise<void> {
         const m = list.find((x) => x.uploadId === meta.uploadId)
         if (m) {
           m.retries += 1
-          m.status =
-            nonRetryable || m.retries >= MAX_RETRIES
-              ? 'upload_failed'
-              : 'pending_upload'
+          m.status = nonRetryable || m.retries >= MAX_RETRIES ? 'upload_failed' : 'pending_upload'
           writeMeta(list)
         }
         const err: any = new Error(msg)

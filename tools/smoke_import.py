@@ -36,10 +36,9 @@ for _suf in ("", "-wal", "-shm", "-journal"):
     if os.path.exists(_p):
         os.remove(_p)
 
-from openpyxl import Workbook  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-
 from main import app  # noqa: E402
+from openpyxl import Workbook  # noqa: E402
 
 PASS, FAIL = [], []
 

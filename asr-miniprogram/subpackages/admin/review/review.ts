@@ -175,7 +175,11 @@ Page({
     const id = e.currentTarget.dataset.id as string
     wx.showLoading({ title: '提交中' })
     try {
-      await request({ url: `/admin/audios/${id}/review`, method: 'POST', data: { action: 'approve' } })
+      await request({
+        url: `/admin/audios/${id}/review`,
+        method: 'POST',
+        data: { action: 'approve' }
+      })
       this.markReviewed(id, 'approved')
       wx.showToast({ title: '已通过', icon: 'success' })
     } catch (e: any) {

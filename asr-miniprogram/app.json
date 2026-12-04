@@ -10,11 +10,7 @@
   "subPackages": [
     {
       "root": "subpackages/admin",
-      "pages": [
-        "import/import",
-        "review/review",
-        "audit/audit"
-      ]
+      "pages": ["import/import", "review/review", "audit/audit"]
     }
   ],
   "tabBar": {

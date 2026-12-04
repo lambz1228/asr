@@ -143,7 +143,8 @@ check('管理员列表 2 项（任务管理 / 个人中心）', manager.length =
 check(
   '两套列表都保持 app.json 的相对顺序、无重复',
   (() => {
-    const asc = (arr) => arr.every((p, i) => i === 0 || APP_TABS.indexOf(arr[i - 1]) < APP_TABS.indexOf(p))
+    const asc = (arr) =>
+      arr.every((p, i) => i === 0 || APP_TABS.indexOf(arr[i - 1]) < APP_TABS.indexOf(p))
     return (
       asc(collector) &&
       asc(manager) &&
@@ -163,28 +164,52 @@ asCollector()
 timers = []
 const instRes = mount(P.res)
 instRes.attached()
-check('首帧高亮就在「学习资源」(idx=1)', instRes.data.blobIdx === 1 && instRes.data.selected === 1,
-  'selected=' + instRes.data.selected + ', blobIdx=' + instRes.data.blobIdx)
+check(
+  '首帧高亮就在「学习资源」(idx=1)',
+  instRes.data.blobIdx === 1 && instRes.data.selected === 1,
+  'selected=' + instRes.data.selected + ', blobIdx=' + instRes.data.blobIdx
+)
 check('轨道宽 trackW=25（4 项）', instRes.data.trackW === 25, 'trackW=' + instRes.data.trackW)
-check('首帧 anim=false（纠正位置那一帧不滑）', instRes.data.anim === false, 'anim=' + instRes.data.anim)
-check('attached 只 setData 一次（没有「先落到旧位置再改」）', instRes.patches.length === 1,
-  JSON.stringify(instRes.patches))
-check('attached 未注册任何延时回调（没有 32ms 后的补位）', timers.length === 0,
-  'timers=' + timers.length)
+check(
+  '首帧 anim=false（纠正位置那一帧不滑）',
+  instRes.data.anim === false,
+  'anim=' + instRes.data.anim
+)
+check(
+  'attached 只 setData 一次（没有「先落到旧位置再改」）',
+  instRes.patches.length === 1,
+  JSON.stringify(instRes.patches)
+)
+check(
+  'attached 未注册任何延时回调（没有 32ms 后的补位）',
+  timers.length === 0,
+  'timers=' + timers.length
+)
 
 console.log('\n[2] 管理员进入「个人中心」：列表应是 2 项、轨道宽 50%、落点 idx=1')
 asManager()
 timers = []
 const instAdm = mount(P.me)
 instAdm.attached()
-check('列表宽度换成 2 项', instAdm.data.list.length === 2, instAdm.data.list.map((i) => i.text).join(' / '))
-check('首帧高亮在「个人中心」(idx=1)', instAdm.data.blobIdx === 1 && instAdm.data.selected === 1,
-  'selected=' + instAdm.data.selected)
+check(
+  '列表宽度换成 2 项',
+  instAdm.data.list.length === 2,
+  instAdm.data.list.map((i) => i.text).join(' / ')
+)
+check(
+  '首帧高亮在「个人中心」(idx=1)',
+  instAdm.data.blobIdx === 1 && instAdm.data.selected === 1,
+  'selected=' + instAdm.data.selected
+)
 check('轨道宽 trackW=50（2 项）', instAdm.data.trackW === 50, 'trackW=' + instAdm.data.trackW)
-check('列表与宽度在同一次 setData 内下发', (() => {
-  const p = instAdm.patches[0] || {}
-  return p.list && p.trackW === 50
-})(), JSON.stringify(instAdm.patches))
+check(
+  '列表与宽度在同一次 setData 内下发',
+  (() => {
+    const p = instAdm.patches[0] || {}
+    return p.list && p.trackW === 50
+  })(),
+  JSON.stringify(instAdm.patches)
+)
 check('attached 只 setData 一次', instAdm.patches.length === 1, JSON.stringify(instAdm.patches))
 check('未注册延时回调', timers.length === 0, 'timers=' + timers.length)
 
@@ -192,8 +217,11 @@ console.log('\n[3] 管理员进入「任务管理」：在第一项')
 asManager()
 const instAdmHome = mount(P.home)
 instAdmHome.attached()
-check('首帧高亮在「任务管理」(idx=0)', instAdmHome.data.blobIdx === 0 && instAdmHome.data.selected === 0,
-  'selected=' + instAdmHome.data.selected)
+check(
+  '首帧高亮在「任务管理」(idx=0)',
+  instAdmHome.data.blobIdx === 0 && instAdmHome.data.selected === 0,
+  'selected=' + instAdmHome.data.selected
+)
 check('列表仍是 2 项', instAdmHome.data.list.length === 2)
 check('trackW 仍是 50', instAdmHome.data.trackW === 50, 'trackW=' + instAdmHome.data.trackW)
 
@@ -207,10 +235,16 @@ instHome.data.blobIdx = 1
 instHome.data.selected = 1
 instHome.data.anim = true
 instHome.pageLifetimes.show()
-check('show 后立即回到「任务管理」(idx=0)',
+check(
+  'show 后立即回到「任务管理」(idx=0)',
   instHome.data.blobIdx === 0 && instHome.data.selected === 0,
-  'selected=' + instHome.data.selected + ', blobIdx=' + instHome.data.blobIdx)
-check('show 时 anim=false（不是滑回来）', instHome.data.anim === false, 'anim=' + instHome.data.anim)
+  'selected=' + instHome.data.selected + ', blobIdx=' + instHome.data.blobIdx
+)
+check(
+  'show 时 anim=false（不是滑回来）',
+  instHome.data.anim === false,
+  'anim=' + instHome.data.anim
+)
 check('show 只 setData 一次', instHome.patches.length === 1, JSON.stringify(instHome.patches))
 
 console.log('\n[5] 角色变化后 show 复核：列表与宽度必须一起换')
@@ -220,10 +254,17 @@ instRole.attached()
 instRole.patches.length = 0
 asCollector() // 切换身份（演示账号切换）后重新显示本页
 instRole.pageLifetimes.show()
-check('列表从 2 项换成 4 项', instRole.data.list.length === 4, instRole.data.list.map((i) => i.text).join(' / '))
+check(
+  '列表从 2 项换成 4 项',
+  instRole.data.list.length === 4,
+  instRole.data.list.map((i) => i.text).join(' / ')
+)
 check('轨道宽跟着换成 25', instRole.data.trackW === 25, 'trackW=' + instRole.data.trackW)
-check('落点跟着换到「我的」(idx=3)', instRole.data.blobIdx === 3 && instRole.data.selected === 3,
-  'selected=' + instRole.data.selected)
+check(
+  '落点跟着换到「我的」(idx=3)',
+  instRole.data.blobIdx === 3 && instRole.data.selected === 3,
+  'selected=' + instRole.data.selected
+)
 check('复核只 setData 一次', instRole.patches.length === 1, JSON.stringify(instRole.patches))
 
 console.log('\n[6] 点击离场：保留动效（anim=true 指向目标）')
@@ -233,10 +274,16 @@ const inst0 = mount(P.home)
 inst0.attached()
 inst0.patches.length = 0
 inst0.onTap({ currentTarget: { dataset: { i: 2 } } })
-check('点击后高亮立即指向「语言采集」(idx=2)',
+check(
+  '点击后高亮立即指向「语言采集」(idx=2)',
   inst0.data.blobIdx === 2 && inst0.data.selected === 2,
-  'selected=' + inst0.data.selected + ', blobIdx=' + inst0.data.blobIdx)
-check('点击时 anim=true（这段过渡负责离场指向感）', inst0.data.anim === true, 'anim=' + inst0.data.anim)
+  'selected=' + inst0.data.selected + ', blobIdx=' + inst0.data.blobIdx
+)
+check(
+  '点击时 anim=true（这段过渡负责离场指向感）',
+  inst0.data.anim === true,
+  'anim=' + inst0.data.anim
+)
 check('发起了 switchTab 到目标页', switched[0] === P.rec, switched.join(','))
 
 console.log('\n[7] 切页全链路：新实例首帧必须已到位（原实现在这里落后 ≈430ms）')
@@ -244,11 +291,17 @@ timers = []
 asCollector()
 const instRec = mount(P.rec)
 instRec.attached()
-check('目标页首帧高亮就在「语言采集」(idx=2)，无中间错位帧',
+check(
+  '目标页首帧高亮就在「语言采集」(idx=2)，无中间错位帧',
   instRec.data.blobIdx === 2 && instRec.data.selected === 2,
-  'selected=' + instRec.data.selected + ', blobIdx=' + instRec.data.blobIdx)
+  'selected=' + instRec.data.selected + ', blobIdx=' + instRec.data.blobIdx
+)
 check('目标页首帧 anim=false（不会从上一项滑过来）', instRec.data.anim === false)
-check('目标页未注册延时回调（无 32ms 补位 + 400ms 滑动）', timers.length === 0, 'timers=' + timers.length)
+check(
+  '目标页未注册延时回调（无 32ms 补位 + 400ms 滑动）',
+  timers.length === 0,
+  'timers=' + timers.length
+)
 check('到位不依赖任何延时：attached 后立即正确', instRec.patches.length === 1)
 
 console.log('\n[8] 边界')
@@ -262,35 +315,46 @@ check('点当前 tab 高亮仍在原位', instSame.data.blobIdx === 2)
 curRoute = '/pages/unknown/unknown'
 const instUnknown = mount('/pages/unknown/unknown')
 instUnknown.attached()
-check('未知路由兜底为 idx=0，不报错', instUnknown.data.blobIdx === 0 && instUnknown.data.selected === 0)
+check(
+  '未知路由兜底为 idx=0，不报错',
+  instUnknown.data.blobIdx === 0 && instUnknown.data.selected === 0
+)
 
 // 角色未知（既没 globalData 也没 Storage）：按采集员那套渲染，不把功能藏起来
 appMock.globalData.role = ''
 storage = {}
 const instNoRole = mount(P.home)
 instNoRole.attached()
-check('角色未知时按采集员那套渲染（4 项）', instNoRole.data.list.length === 4,
-  'len=' + instNoRole.data.list.length)
+check(
+  '角色未知时按采集员那套渲染（4 项）',
+  instNoRole.data.list.length === 4,
+  'len=' + instNoRole.data.list.length
+)
 
 switchFail = true
 const instFail = mount(P.home)
 instFail.attached()
 instFail.onTap({ currentTarget: { dataset: { i: 3 } } })
-check('switchTab 失败后回滚到真实位置 (idx=0)',
+check(
+  'switchTab 失败后回滚到真实位置 (idx=0)',
   instFail.data.blobIdx === 0 && instFail.data.selected === 0,
-  'selected=' + instFail.data.selected + ', blobIdx=' + instFail.data.blobIdx)
+  'selected=' + instFail.data.selected + ', blobIdx=' + instFail.data.blobIdx
+)
 check('回滚时 anim=false（不滑回去）', instFail.data.anim === false)
 switchFail = false
 
 const instBad = mount(P.home)
-check('非法下标不抛错', (() => {
-  try {
-    instBad.onTap({ currentTarget: { dataset: { i: 99 } } })
-    return true
-  } catch (e) {
-    return false
-  }
-})())
+check(
+  '非法下标不抛错',
+  (() => {
+    try {
+      instBad.onTap({ currentTarget: { dataset: { i: 99 } } })
+      return true
+    } catch (e) {
+      return false
+    }
+  })()
+)
 
 console.log(`\n== 单测结果：${pass} passed, ${fail} failed ==`)
 if (fail) process.exit(1)

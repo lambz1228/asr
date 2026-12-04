@@ -17,7 +17,6 @@ statusText 映射表里就有 claimed/pending/rejected，会把真死样式一�
 
 用法：asr-server/.venv/Scripts/python.exe tools/check_wxss_coverage.py
 """
-import io
 import os
 import re
 import sys
@@ -94,7 +93,7 @@ def main():
     global_css = ""
     gpath = os.path.join(ROOT, "app.wxss")
     if os.path.exists(gpath):
-        global_css = selectors_in_wxss(io.open(gpath, encoding="utf-8").read())
+        global_css = selectors_in_wxss(open(gpath, encoding="utf-8").read())
 
     pages = []
     for root, dirs, files in os.walk(ROOT):
@@ -110,12 +109,12 @@ def main():
     print("=" * 72)
     for d in pages:
         for n in sorted(f for f in os.listdir(d) if f.endswith(".wxml")):
-            wxml = io.open(os.path.join(d, n), encoding="utf-8").read()
+            wxml = open(os.path.join(d, n), encoding="utf-8").read()
             used, _ = analyze_wxml(wxml)
             css_path = os.path.join(d, n[:-5] + ".wxss")
             local = set()
             if os.path.exists(css_path):
-                local = selectors_in_wxss(io.open(css_path, encoding="utf-8").read())
+                local = selectors_in_wxss(open(css_path, encoding="utf-8").read())
             known = local | global_css | {"hover-class", "class"}
             missing = sorted(used - known)
             rel = os.path.relpath(os.path.join(d, n), ROOT).replace("\\", "/")
@@ -134,9 +133,9 @@ def main():
             css_path = os.path.join(d, n[:-5] + ".wxss")
             if not os.path.exists(css_path):
                 continue
-            text = io.open(css_path, encoding="utf-8").read()
+            text = open(css_path, encoding="utf-8").read()
             local = selectors_in_wxss(text)
-            wxml = io.open(os.path.join(d, n), encoding="utf-8").read()
+            wxml = open(os.path.join(d, n), encoding="utf-8").read()
             used, dynamic_bases = analyze_wxml(wxml)
             used |= DYNAMIC_CLASSES
             # 规则 1：复合选择器 .base.mod 的 base 带动态尾巴时，mod 可能被数据拼上

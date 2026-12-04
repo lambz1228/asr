@@ -31,7 +31,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 
 from .. import models
-from ..deps import require_admin, get_db, record_audit
+from ..deps import get_db, record_audit, require_admin
 from ..responses import ok
 
 router = APIRouter()
@@ -169,7 +169,7 @@ def _load_rows(data: bytes, filename: str = "") -> list[dict]:
         return []
     if raw[0] in "[{":
         return _json_to_rows(raw)
-    return _table_to_rows([r for r in csv.reader(io.StringIO(raw))])
+    return _table_to_rows(list(csv.reader(io.StringIO(raw))))
 
 
 def _split_list(v) -> list[str]:
@@ -367,7 +367,11 @@ async def import_package(
         if row_assignee:
             who_list: list[str | None] = [row_assignee]
         elif assignees:
-            who_list = list(assignees) if distribute == "all" else [assignees[(i - 1) % len(assignees)]]
+            if distribute == "all":
+                who_list = list(assignees)
+            else:
+                # 轮询分配：按文本序号在采集员列表里循环取
+                who_list = [assignees[(i - 1) % len(assignees)]]
         else:
             who_list = [None]
         for who in who_list:

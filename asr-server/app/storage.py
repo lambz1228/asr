@@ -60,9 +60,11 @@ class LocalStorage:
 
     async def list(self, prefix: str) -> list[tuple[str, float]]:
         """列举 prefix 下的对象，返回 [(key, 修改时间戳秒)]，供过期清理判断。"""
-        base = os.path.abspath(self.root)
+        root = self.root
 
         def _walk() -> list[tuple[str, float]]:
+            # abspath 依赖 getcwd，放进线程池执行，避免在协程里做路径解析
+            base = os.path.abspath(root)
             out: list[tuple[str, float]] = []
             if not os.path.isdir(base):
                 return out
@@ -83,12 +85,12 @@ class S3Storage:
 
         self.session = aioboto3.Session()
         self.bucket = settings.s3_bucket
-        self._client_kwargs = dict(
-            endpoint_url=settings.s3_endpoint,
-            aws_access_key_id=settings.s3_access_key,
-            aws_secret_access_key=settings.s3_secret_key,
-            region_name=settings.s3_region,
-        )
+        self._client_kwargs = {
+            "endpoint_url": settings.s3_endpoint,
+            "aws_access_key_id": settings.s3_access_key,
+            "aws_secret_access_key": settings.s3_secret_key,
+            "region_name": settings.s3_region,
+        }
 
     async def save(self, key: str, data: bytes) -> str:
         async with self.session.client("s3", **self._client_kwargs) as client:

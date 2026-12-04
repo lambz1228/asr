@@ -135,11 +135,7 @@ export function cachedFetch<T>(
 }
 
 /** 强制刷新（下拉刷新用）：忽略缓存重新请求并写回 */
-export function refreshFetch<T>(
-  key: string,
-  ttl: number,
-  fetcher: Fetcher<T>
-): Promise<T> {
+export function refreshFetch<T>(key: string, ttl: number, fetcher: Fetcher<T>): Promise<T> {
   invalidate(key)
   return fetchOnce(key, fetcher).then((data) => {
     writeCache(key, data, ttl)

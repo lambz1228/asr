@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import csv
 import hashlib
 import io
@@ -42,7 +43,7 @@ async def global_progress(principal=Depends(require_reviewer), db=Depends(get_db
             models.TaskAssignment.status
         )
     )
-    overall = summarize({st: n for st, n in rows.all()})
+    overall = summarize(dict(rows.all()))
 
     # 公共池：未指派且未被领取
     pool = await db.scalar(
@@ -229,7 +230,8 @@ async def review_audio(
     return ok({"status": rec.status})
 
 
-# metadata.csv 列定义（方案 §6.3：音频编号、文本、人员、时间、时长、采样率、声道、参数版本、审核状态）
+# metadata.csv 列定义（方案 §6.3）：音频编号、文本、人员、时间、时长、采样率、声道、
+# 参数版本、审核状态
 EXPORT_METADATA_COLUMNS = [
     "recordingId",
     "assignmentId",
@@ -363,7 +365,8 @@ async def _build_export_zip(rows: list[dict]) -> io.BytesIO:
                 {
                     "recordingId": row["recordingId"],
                     "file": row["file"],
-                    "md5": hashlib.md5(data).hexdigest(),
+                    # md5 仅用于导出包完整性校验（与清单比对），不是密码学摘要
+                    "md5": hashlib.md5(data).hexdigest(),  # noqa: S324
                     "text": row["text"],
                     "collector": row["collector"],
                 }
@@ -402,10 +405,8 @@ async def _run_export_job(job_id: str, rows: list[dict]) -> None:
             job.finished_at = models.utcnow()
             await db.commit()
             # 顺带清理超期导出包（方案 §6.2），失败不影响本次导出
-            try:
+            with contextlib.suppress(Exception):
                 await purge_expired_exports(db)
-            except Exception:
-                pass
         except Exception as e:  # 含 §6.1 完整性校验失败：记入任务表，便于前端排查
             job = await db.get(models.ExportJob, job_id)
             if job:

@@ -3,7 +3,6 @@
 
 用法：asr-server/.venv/Scripts/python.exe tools/list_radius_context.py
 """
-import io
 import os
 import re
 import sys
@@ -22,7 +21,7 @@ def main():
 
     for path in files:
         rel = os.path.relpath(path, ROOT).replace("\\", "/")
-        body = re.sub(r"/\*.*?\*/", "", io.open(path, encoding="utf-8").read(), flags=re.S)
+        body = re.sub(r"/\*.*?\*/", "", open(path, encoding="utf-8").read(), flags=re.S)
         rows = []
         for block in re.finditer(r"([^{}]+)\{([^{}]*)\}", body):
             sel = " ".join(block.group(1).split())

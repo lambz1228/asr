@@ -15,9 +15,15 @@ export async function getConsentStatus(): Promise<ConsentStatus> {
 }
 
 export async function submitConsent(version = '1.0'): Promise<{ signed: boolean; type: string }> {
-  return request({ url: '/auth/consent', method: 'POST', data: { version, type: 'voice_sensitive' } })
+  return request({
+    url: '/auth/consent',
+    method: 'POST',
+    data: { version, type: 'voice_sensitive' }
+  })
 }
 
-export async function withdrawConsent(type = 'voice_sensitive'): Promise<{ withdrawn: boolean; type: string }> {
+export async function withdrawConsent(
+  type = 'voice_sensitive'
+): Promise<{ withdrawn: boolean; type: string }> {
   return request({ url: '/auth/consent/withdraw', method: 'POST', data: { type } })
 }

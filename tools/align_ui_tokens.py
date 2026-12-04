@@ -10,7 +10,6 @@
   asr-server/.venv/Scripts/python.exe tools/align_ui_tokens.py --apply    # 落地
 """
 import collections
-import io
 import os
 import re
 import sys
@@ -41,7 +40,6 @@ COLOR_MAP = {
     "#4a90ff": "var(--brand)",
     "#0f78e0": "var(--brand-3)",
     "#4aa8ff": "var(--brand-lt)",
-    "#0f78e0": "var(--brand-3)",
     "#e07f00": "var(--amber-3)",
     "#d8352b": "var(--red-3)",
     # 注意：首页/资源页头部的三段渐变 `#1a8cff 0%, #3ea3ff 52%, #6dc4ff 100%`
@@ -268,7 +266,7 @@ def main():
         if rel == "app.wxss":
             print("  %-48s 跳过（令牌定义处）" % rel)
             continue
-        src = io.open(path, encoding="utf-8").read()
+        src = open(path, encoding="utf-8").read()
         stats = collections.Counter()
         out = process(src, stats)
         n = sum(stats.values())
@@ -281,7 +279,7 @@ def main():
         else:
             print("  %-48s   0 处" % rel)
         if apply and out != src:
-            io.open(path, "w", encoding="utf-8", newline="\n").write(out)
+            open(path, "w", encoding="utf-8", newline="\n").write(out)
 
     print("-" * 70)
     print("合计 %d 处：颜色 %d / 字号 %d / 圆角 %d / 阴影 %d，涉及 %d 个文件"

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 为 ASR 语音采集小程序的介绍视频生成中文配音。
 
@@ -8,6 +7,9 @@
 产物：audio/s0.wav ... s4.wav（16-bit PCM，单声道）
      顺序与 config.js 的 scenes 一一对应。
 依赖：edge-tts（托管 venv 已装）+ skill 自带的 ffmpeg-static。
+
+注：本脚本是一次性素材工具，不参与服务链路；其中的 os.path 调用虽在 async 函数里，
+但该脚本无并发需求，阻塞代价可忽略，故按脚本级豁免（noqa: ASYNC240）。
 """
 import asyncio
 import os
@@ -40,30 +42,44 @@ LINES = [
 
 
 async def synth(i: int, text: str) -> str:
-    mp3 = os.path.join(OUT_DIR, "_s%d.mp3" % i)
+    mp3 = os.path.join(OUT_DIR, f"_s{i}.mp3")
     await edge_tts.Communicate(text, VOICE, rate=RATE).save(mp3)
     return mp3
 
 
 def to_wav(mp3: str, wav: str) -> None:
-    subprocess.run(
-        [FFMPEG, "-y", "-loglevel", "error", "-i", mp3,
-         "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", wav],
+    # FFMPEG 是硬编码常量路径，不存在注入风险
+    subprocess.run(  # noqa: S603
+        [
+            FFMPEG,
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            mp3,
+            "-ar",
+            "24000",
+            "-ac",
+            "1",
+            "-c:a",
+            "pcm_s16le",
+            wav,
+        ],
         check=True,
     )
     os.remove(mp3)
 
 
 async def main() -> None:
-    if not os.path.exists(FFMPEG):
-        sys.exit("找不到 ffmpeg-static：%s" % FFMPEG)
+    if not os.path.exists(FFMPEG):  # noqa: ASYNC240
+        sys.exit(f"找不到 ffmpeg-static：{FFMPEG}")
     os.makedirs(OUT_DIR, exist_ok=True)
     for i, text in enumerate(LINES):
         mp3 = await synth(i, text)
-        wav = os.path.join(OUT_DIR, "s%d.wav" % i)
+        wav = os.path.join(OUT_DIR, f"s{i}.wav")  # noqa: ASYNC240
         to_wav(mp3, wav)
-        size = os.path.getsize(wav)
-        print("s%d.wav  %6.1f KB  %s" % (i, size / 1024.0, text[:18]))
+        size = os.path.getsize(wav)  # noqa: ASYNC240
+        print(f"s{i}.wav  {size / 1024.0:6.1f} KB  {text[:18]}")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from .. import models
 from ..audio import process_upload
 from ..config import settings
-from ..deps import require_voice_consent, get_db, record_audit
+from ..deps import get_db, record_audit, require_voice_consent
 from ..responses import ok
 from ..storage import storage
 
@@ -81,14 +81,14 @@ async def upload_audio(
     # 4) FFmpeg 探测 + 转码 WAV（按原始采样率）+ 质量分析
     probe: dict = {}
     flags: list = []
-    metrics: dict = {}
     wav_key = None
     tstatus = "skipped"
     if settings.ffmpeg_enabled:
         proc = await process_upload(raw, ext)
         tstatus = proc["transcode_status"]
         probe = proc["probe"]
-        metrics = proc["metrics"]
+        # 注：proc["metrics"]（RMS/静音比/削波比）当前只用于派生 quality_flags，
+        # 不单独入库。若后续要做音质报表，需给 Recording 加 JSON 字段再回填。
         flags = proc["quality_flags"]
         if proc["wav_bytes"]:
             wav_key = f"wav/{task_id}/{upload_id}.wav"

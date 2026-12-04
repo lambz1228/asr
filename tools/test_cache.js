@@ -58,7 +58,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
     cachedFetch('dup', 1000, slow)
   ])
   check('三个并发调用只触发 1 次请求（原本 3 次）', calls === 1, `实际 ${calls} 次`)
-  check('三个并发调用都拿到同一份数据', r1.data.list[0] === 'a' && r2.data.list[0] === 'a' && r3.data.list[0] === 'a')
+  check(
+    '三个并发调用都拿到同一份数据',
+    r1.data.list[0] === 'a' && r2.data.list[0] === 'a' && r3.data.list[0] === 'a'
+  )
   check('首次调用标记为非缓存来源', r1.fromCache === false)
 
   // ---------------------------------------------------------------- 2. TTL 命中
@@ -84,10 +87,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
       refreshed = fresh
     }
   )
-  check('过期时立即返回旧值（不阻塞页面）', r5.data.v === 1 && r5.fromCache === true, JSON.stringify(r5))
+  check(
+    '过期时立即返回旧值（不阻塞页面）',
+    r5.data.v === 1 && r5.fromCache === true,
+    JSON.stringify(r5)
+  )
   check('过期时标记 revalidating=true', r5.revalidating === true)
   await sleep(30)
-  check('后台静默刷新已触发 onRefresh', refreshed !== null && refreshed.v === 2, JSON.stringify(refreshed))
+  check(
+    '后台静默刷新已触发 onRefresh',
+    refreshed !== null && refreshed.v === 2,
+    JSON.stringify(refreshed)
+  )
   check('刷新后缓存被替换为新值', readCache('stale').value.v === 2)
 
   // 后台刷新失败不能影响已渲染的旧值
@@ -96,10 +107,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await cachedFetch('boom', 10, () => Promise.resolve({ ok: true }))
   await sleep(30)
   let threw = false
-  const r6 = await cachedFetch('boom', 10, () => Promise.reject(new Error('后端挂了'))).catch(() => {
-    threw = true
-    return null
-  })
+  const r6 = await cachedFetch('boom', 10, () => Promise.reject(new Error('后端挂了'))).catch(
+    () => {
+      threw = true
+      return null
+    }
+  )
   check('刷新失败不向调用方抛错', threw === false && r6 && r6.data.ok === true, JSON.stringify(r6))
   await sleep(20)
   check('刷新失败后旧值仍在缓存里', hasCache('boom') && readCache('boom').value.ok === true)

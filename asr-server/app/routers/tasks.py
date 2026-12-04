@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select, update
 
 from .. import models
-from ..deps import get_current_user, get_current_principal, get_db, record_audit
+from ..deps import get_current_principal, get_current_user, get_db, record_audit
 from ..responses import ok
 from ..stats import summarize
 
@@ -17,7 +17,7 @@ async def my_progress(user=Depends(get_current_user), db=Depends(get_db)):
         .where(models.TaskAssignment.assignee == user["uid"])
         .group_by(models.TaskAssignment.status)
     )
-    counts = {st: n for st, n in rows.all()}
+    counts = dict(rows.all())
     return ok(summarize(counts))
 
 
@@ -51,7 +51,7 @@ async def list_tasks(
                 models.TaskPackage.pkg_id.in_(pkg_ids)
             )
         )
-        pkg_names = {pid: name for pid, name in pk.all()}
+        pkg_names = dict(pk.all())
 
     # 批量取「最近一次退回原因」，同样避免 N+1：
     # 原来每条 rejected 任务都要单独查一次 ReviewLog，退回件一多（几十上百条）

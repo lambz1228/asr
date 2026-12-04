@@ -5,6 +5,7 @@
 """
 import array
 import asyncio
+import contextlib
 import json
 import math
 import os
@@ -12,6 +13,17 @@ import tempfile
 import wave
 
 from .config import settings
+
+
+def write_file_bytes(path: str, data: bytes) -> None:
+    """同步写盘，由调用方放进线程池：在协程里直接 open().write() 会阻塞事件循环。"""
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def read_file_bytes(path: str) -> bytes:
+    with open(path, "rb") as f:
+        return f.read()
 
 
 async def _run(cmd: list[str]) -> str:
@@ -129,14 +141,13 @@ async def process_upload(raw_bytes: bytes, ext: str) -> dict:
     tmp_dir = tempfile.mkdtemp(prefix="asr_")
     src = os.path.join(tmp_dir, f"src.{ext}")
     dst = os.path.join(tmp_dir, "out.wav")
-    with open(src, "wb") as f:
-        f.write(raw_bytes)
+    # 落盘/读回都是阻塞 IO（最大 20MB），放线程池，避免占住事件循环
+    await asyncio.to_thread(write_file_bytes, src, raw_bytes)
 
     try:
         result["probe"] = await probe(src)
         await transcode_to_wav(src, dst)  # 保留原始采样率
-        with open(dst, "rb") as f:
-            result["wav_bytes"] = f.read()
+        result["wav_bytes"] = await asyncio.to_thread(read_file_bytes, dst)
         # analyze_wav 是纯 Python 的逐样本循环（受 GIL 约束），必须放到线程池执行。
         # 直接 await 调用会占住事件循环：实测 44.1kHz/60s 需 0.5s，48kHz/300s 需 2.6s，
         # 这期间整个服务（所有人的所有请求）都被冻住。20 人同时上传时表现为集体卡顿。
@@ -148,12 +159,8 @@ async def process_upload(raw_bytes: bytes, ext: str) -> dict:
         result["error"] = str(e)
     finally:
         for p in (src, dst):
-            try:
+            with contextlib.suppress(OSError):
                 os.remove(p)
-            except OSError:
-                pass
-        try:
+        with contextlib.suppress(OSError):
             os.rmdir(tmp_dir)
-        except OSError:
-            pass
     return result

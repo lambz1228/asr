@@ -37,7 +37,7 @@ export const PROBE_MATRIX: ProbeMatrixItem[] = [
   { label: 'V3 高采样率', format: 'aac', sampleRate: 44100, numberOfChannels: 1 },
   { label: 'V4 48kHz 探测', format: 'aac', sampleRate: 48000, numberOfChannels: 1 },
   { label: 'V5/V6 双声道', format: 'aac', sampleRate: 16000, numberOfChannels: 2 },
-  { label: 'MP3 备用格式', format: 'mp3', sampleRate: 16000, numberOfChannels: 1 },
+  { label: 'MP3 备用格式', format: 'mp3', sampleRate: 16000, numberOfChannels: 1 }
 ]
 
 const fs = wx.getFileSystemManager()
@@ -48,7 +48,10 @@ function sniffHeader(buf: ArrayBuffer): 'aac' | 'mp3' | 'unknown' {
   // AAC ADTS 同步字 0xFFF（12 位），即前两字节高 12 位为 1
   if (bytes[0] === 0xff && (bytes[1] & 0xf0) === 0xf0) return 'aac'
   // MP3 帧同步 0xFFEx，或 ID3 标签头
-  if ((bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) || (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33)) {
+  if (
+    (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) ||
+    (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33)
+  ) {
     return 'mp3'
   }
   return 'unknown'
@@ -60,8 +63,9 @@ function readHeader(tempFilePath: string, length = 4): Promise<ArrayBuffer> {
       filePath: tempFilePath,
       position: 0,
       length,
-      success: (res: WechatMiniprogram.ReadFileSuccessCallbackResult) => resolve(res.data as ArrayBuffer),
-      fail: reject,
+      success: (res: WechatMiniprogram.ReadFileSuccessCallbackResult) =>
+        resolve(res.data as ArrayBuffer),
+      fail: reject
     } as any)
   })
 }
@@ -77,12 +81,14 @@ export async function probeRecording(
   tempFilePath: string,
   durationSec?: number,
   startTs?: number,
-  stopTs?: number,
+  stopTs?: number
 ): Promise<RecordProbe> {
   // 1) 真实文件大小
-  const info = await new Promise<WechatMiniprogram.GetFileInfoSuccessCallbackResult>((resolve, reject) => {
-    fs.getFileInfo({ filePath: tempFilePath, success: resolve, fail: reject })
-  })
+  const info = await new Promise<WechatMiniprogram.GetFileInfoSuccessCallbackResult>(
+    (resolve, reject) => {
+      fs.getFileInfo({ filePath: tempFilePath, success: resolve, fail: reject })
+    }
+  )
   const sizeBytes = info.size
 
   // 2) 时长
@@ -110,7 +116,10 @@ export async function probeRecording(
 /**
  * 把探测结果汇总成一行「可粘贴进验证矩阵」的文本。
  */
-export function formatProbeLine(p: RecordProbe, meta: { device: string; wechatVer: string; sampleRate: number; channels: number }): string {
+export function formatProbeLine(
+  p: RecordProbe,
+  meta: { device: string; wechatVer: string; sampleRate: number; channels: number }
+): string {
   const kb = (p.sizeBytes / 1024).toFixed(1)
   const br = p.estimatedBitrateKbps.toFixed(1)
   return [
@@ -120,7 +129,7 @@ export function formatProbeLine(p: RecordProbe, meta: { device: string; wechatVe
     `out=${p.headerGuess}`,
     `size=${kb}KB`,
     `dur=${p.durationSec.toFixed(1)}s`,
-    `br≈${br}kbps`,
+    `br≈${br}kbps`
   ].join(' | ')
 }
 
@@ -142,7 +151,11 @@ export interface ProbeReport {
  * 后端可能用 ffprobe 复核；主机侧带跑脚本再聚合出验证矩阵。
  * 仅在 ENV=dev 的后端可用。
  */
-export function submitProbeReport(baseUrl: string, token: string, item: ProbeReport): Promise<void> {
+export function submitProbeReport(
+  baseUrl: string,
+  token: string,
+  item: ProbeReport
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const body = [
       'device=' + encodeURIComponent(item.device),
@@ -153,21 +166,21 @@ export function submitProbeReport(baseUrl: string, token: string, item: ProbeRep
       'sizeBytes=' + item.sizeBytes,
       'duration=' + item.durationSec,
       'estBitrateKbps=' + item.estimatedBitrateKbps,
-      'headerGuess=' + encodeURIComponent(item.headerGuess),
+      'headerGuess=' + encodeURIComponent(item.headerGuess)
     ].join('&')
     wx.request({
       url: baseUrl + '/dev/audio-probe',
       method: 'POST',
       header: {
         'content-type': 'application/x-www-form-urlencoded',
-        Authorization: 'Bearer ' + token,
+        Authorization: 'Bearer ' + token
       },
       data: body,
       success: (res: any) => {
         if (res.statusCode >= 200 && res.statusCode < 300) resolve()
         else reject(new Error('HTTP ' + res.statusCode))
       },
-      fail: (e: any) => reject(e),
+      fail: (e: any) => reject(e)
     })
   })
 }
@@ -178,7 +191,7 @@ export async function probeAndReport(
   token: string,
   tempFilePath: string,
   meta: { device: string; wechatVer: string; format: string; sampleRate: number; channels: number },
-  durationSec?: number,
+  durationSec?: number
 ): Promise<RecordProbe> {
   const probe = await probeRecording(tempFilePath, durationSec)
   await submitProbeReport(baseUrl, token, {
@@ -190,7 +203,7 @@ export async function probeAndReport(
     sizeBytes: probe.sizeBytes,
     durationSec: probe.durationSec,
     estimatedBitrateKbps: probe.estimatedBitrateKbps,
-    headerGuess: probe.headerGuess,
+    headerGuess: probe.headerGuess
   })
   return probe
 }
